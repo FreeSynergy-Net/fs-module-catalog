@@ -922,7 +922,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-catalogs"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c#900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c28cb5f851067b08ec3b44ac31a985182e3fddd3#c28cb5f851067b08ec3b44ac31a985182e3fddd3"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-signing",
@@ -932,21 +932,20 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c#900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c28cb5f851067b08ec3b44ac31a985182e3fddd3#c28cb5f851067b08ec3b44ac31a985182e3fddd3"
 
 [[package]]
 name = "fs-kernel-signing"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c#900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=c28cb5f851067b08ec3b44ac31a985182e3fddd3#c28cb5f851067b08ec3b44ac31a985182e3fddd3"
 dependencies = [
  "fs-kernel-registry",
 ]
 
 [[package]]
 name = "fs-lib-signature"
-version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c76bf3cee41a863ecfbbe6c721cfe303deb4511e767f7487ad923132395b61fa"
+version = "0.2.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-lib-signature?rev=ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988#ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988"
 dependencies = [
  "pgp",
 ]
@@ -961,8 +960,6 @@ dependencies = [
  "fs-signing-openpgp",
  "gix",
  "percent-encoding",
- "pgp",
- "rand 0.8.8",
  "serde",
  "sha2",
  "tempfile",
@@ -973,14 +970,15 @@ dependencies = [
 [[package]]
 name = "fs-signing-openpgp"
 version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-signing-openpgp?rev=1cdfa1464f26fb8adefa57fc5a24d0d467fd1be5#1cdfa1464f26fb8adefa57fc5a24d0d467fd1be5"
 dependencies = [
+ "fs-kernel-catalogs",
  "fs-kernel-registry",
  "fs-kernel-signing",
  "fs-lib-signature",
  "pgp",
  "rand 0.8.8",
  "sha2",
- "tempfile",
 ]
 
 [[package]]

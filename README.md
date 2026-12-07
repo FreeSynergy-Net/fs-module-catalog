@@ -7,7 +7,7 @@ The catalog module: where descriptions come from, what was accepted from each so
 - `CatalogReader`: deliver, size limit, `claims`, every demanded `SourceTrust` vouches, rollback/fork/expiry, `read`, remember. It fails closed.
 - `Delivery`, `GitDelivery`: a shallow clone per source, never half there.
 - Trust objects behind `SourceTrust`: `openpgp-catalog` (detached signature, then rollback, fork, expiry) and `tuf`. `standard_trust` demands `tuf` as soon as a TUF root is configured. `tuf` does not check anything yet and refuses: the contract cannot hand in the TUF metadata files.
-- The crate `fs-signing-openpgp` (in this workspace until it has its own repository): the verifier `openpgp-detached`, a wrapper of `fs-lib-signature`. No verifier exists for unsigned files.
+- The OpenPGP objects (`openpgp-catalog`, the verifier `openpgp-detached`, the freshness rule) live in the repository `fs-signing-openpgp`, a wrapper of `fs-lib-signature`; this module has no OpenPGP code.
 
 Not here: signature code of its own, file formats, downloading or installing packages, commands and forms.
 

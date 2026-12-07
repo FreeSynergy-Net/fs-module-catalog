@@ -2,9 +2,8 @@
 
 use fs_kernel_catalogs::SourceTrust;
 use fs_kernel_registry::{Refused, Registry};
-use fs_signing_openpgp::TrustedKeys;
+use fs_signing_openpgp::{OPENPGP_CATALOG, OpenPgpCatalog, TrustedKeys};
 
-use crate::trust_openpgp::{OPENPGP_CATALOG, OpenPgpCatalog};
 use crate::trust_tuf::{TUF, Tuf};
 
 /// What [`standard_trust`] hands to a [`CatalogReader`](crate::CatalogReader).

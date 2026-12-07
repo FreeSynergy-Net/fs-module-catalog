@@ -26,5 +26,4 @@ url = "2"
 fs-kernel-catalogs = { workspace = true, features = ["conformance"] }
 tempfile = "3"
 # Test keys are generated in the tests; no real private key is used.
-pgp = { version = "0.21", default-features = false }
-rand = "0.8"
+fs-signing-openpgp = { workspace = true, features = ["testkeys"] }
