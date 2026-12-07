@@ -3,6 +3,8 @@
 
 use fs_kernel_catalogs::{Source, SourceId};
 
+use crate::address::AddressError;
+
 /// Id of the built-in reference source.
 pub const REFERENCE_ID: &str = "freesynergy";
 /// Git URL of the built-in reference source.
@@ -26,8 +28,10 @@ pub enum SourceError {
     ReferenceSource,
     /// No source with this id.
     NotFound,
-    /// A source with this id or URL exists already.
+    /// A source with this id or address (in any spelling) exists already.
     Duplicate,
+    /// The address is not taken.
+    Address(AddressError),
 }
 
 /// The list of sources.
@@ -37,7 +41,7 @@ pub trait SourceRepository {
     /// Adds a (never reference) source.
     ///
     /// # Errors
-    /// `Duplicate` when the id exists.
+    /// `Duplicate` when the id or the address exists, `Address` when the address is not allowed.
     fn add(&mut self, url: &str, id: SourceId) -> Result<(), SourceError>;
     /// Enables or disables a source; allowed for the reference source too.
     ///

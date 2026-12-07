@@ -14,6 +14,7 @@ use std::time::{Duration, SystemTime};
 
 use sha2::{Digest, Sha256};
 
+use crate::address::Address;
 use crate::git::clone_catalog;
 
 /// A clone folder left behind by a process that was killed is removed when it is older than this.
@@ -47,24 +48,24 @@ impl ReadLock {
     }
 }
 
-/// Clones `url` (newest state, depth 1) into a folder of its own, puts it in place atomically and runs `read` on it, all inside the
+/// Clones `address` (newest state, depth 1) into a folder of its own, puts it in place atomically and runs `read` on it, all inside the
 /// lock of the store. The folder stays below `<root>/sources/` as the last good state of this source.
 ///
 /// # Errors
 /// Text: the clone failed (the old state is untouched), the folder could not be put in place, or what `read` said.
 pub fn with_clone<T>(
     root: &Path,
-    url: &str,
+    address: &Address,
     read: impl FnOnce(&Path) -> Result<T, String>,
 ) -> Result<T, String> {
-    with_clone_using(root, url, &clone_catalog, true, ORPHAN_AFTER, read)
+    with_clone_using(root, address, &clone_catalog, true, ORPHAN_AFTER, read)
 }
 
 /// [`with_clone`] with the clone, the lock and the orphan age given (tests only; production always locks).
 pub(crate) fn with_clone_using<T>(
     root: &Path,
-    url: &str,
-    clone: &dyn Fn(&str, &Path) -> Result<(), String>,
+    address: &Address,
+    clone: &dyn Fn(&Address, &Path) -> Result<(), String>,
     lock: bool,
     orphan_after: Duration,
     read: impl FnOnce(&Path) -> Result<T, String>,
@@ -78,11 +79,11 @@ pub(crate) fn with_clone_using<T>(
     };
     sweep_orphans(&sources, orphan_after);
     let tmp = unique(&sources, TMP_PREFIX);
-    if let Err(e) = clone(url, &tmp) {
+    if let Err(e) = clone(address, &tmp) {
         let _ = fs::remove_dir_all(&tmp);
         return Err(e);
     }
-    let target = place_of(&sources, url);
+    let target = place_of(&sources, address.location());
     swap_in(&sources, &tmp, &target)?;
     read(&target)
 }

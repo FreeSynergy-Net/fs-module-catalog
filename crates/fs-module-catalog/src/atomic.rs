@@ -3,6 +3,8 @@
 use std::io::Write;
 use std::path::Path;
 
+use crate::source::SourceError;
+
 /// Why loading or saving failed.
 #[derive(Debug)]
 pub enum StoreError {
@@ -10,6 +12,13 @@ pub enum StoreError {
     Io(std::io::Error),
     /// The file is not valid TOML of the expected shape.
     Format(String),
+    /// An entry of the source list is not accepted; the list is not loaded at all until the file is mended.
+    Entry {
+        /// The id of the entry.
+        id: String,
+        /// Why.
+        why: SourceError,
+    },
 }
 
 /// Writes a temporary file, flushes it to the disk and renames it over `path`.

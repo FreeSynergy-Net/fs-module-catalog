@@ -44,6 +44,13 @@ impl Slow {
     }
 }
 
+pub(super) fn address(url: &str) -> Address {
+    crate::address::AddressPolicy::default()
+        .allowing("file")
+        .admit(url)
+        .unwrap()
+}
+
 pub(super) fn read_both(dir: &Path) -> Result<String, String> {
     let a = fs::read_to_string(dir.join("catalog.xml")).map_err(|e| e.to_string())?;
     fs::read_to_string(dir.join("catalog.xml.asc")).map_err(|e| format!("half folder: {e}"))?;
@@ -59,8 +66,8 @@ fn run_parallel(root: &Path, lock: bool, threads: usize) -> (Vec<Result<String, 
             s.spawn(move || {
                 let r = with_clone_using(
                     root,
-                    "https://example.org/cat.git",
-                    &|u, d| slow.fake_clone(u, d),
+                    &address("https://example.org/cat.git"),
+                    &|u, d| slow.fake_clone(u.location(), d),
                     lock,
                     ORPHAN_AFTER,
                     read_both,
@@ -98,18 +105,18 @@ fn without_the_lock_the_test_turns_red() {
 #[test]
 fn an_aborted_clone_leaves_the_old_state() {
     let dir = tempfile::tempdir().unwrap();
-    let url = "https://example.org/cat.git";
+    let url = &address("https://example.org/cat.git");
     let ok = Slow::new("old");
     with_clone_using(
         dir.path(),
         url,
-        &|u, d| ok.fake_clone(u, d),
+        &|u, d| ok.fake_clone(u.location(), d),
         true,
         ORPHAN_AFTER,
         read_both,
     )
     .unwrap();
-    let broken = |_: &str, dest: &Path| -> Result<(), String> {
+    let broken = |_: &Address, dest: &Path| -> Result<(), String> {
         fs::create_dir_all(dest).unwrap();
         fs::write(dest.join("catalog.xml"), "new, but cut off").unwrap();
         Err("connection lost".to_owned())
@@ -119,7 +126,7 @@ fn an_aborted_clone_leaves_the_old_state() {
     })
     .unwrap_err();
     assert_eq!(err, "connection lost");
-    let kept = place_of(&dir.path().join("sources"), url);
+    let kept = place_of(&dir.path().join("sources"), url.location());
     assert_eq!(read_both(&kept).unwrap(), "old");
     let leftovers: Vec<_> = fs::read_dir(dir.path().join("sources"))
         .unwrap()
@@ -132,13 +139,13 @@ fn an_aborted_clone_leaves_the_old_state() {
 #[test]
 fn a_new_clone_replaces_the_old_state_whole() {
     let dir = tempfile::tempdir().unwrap();
-    let url = "https://example.org/cat.git";
+    let url = &address("https://example.org/cat.git");
     for body in ["one", "two"] {
         let s = Slow::new(body);
         let got = with_clone_using(
             dir.path(),
             url,
-            &|u, d| s.fake_clone(u, d),
+            &|u, d| s.fake_clone(u.location(), d),
             true,
             ORPHAN_AFTER,
             read_both,
@@ -244,7 +251,7 @@ fn two_real_clones_at_once_both_work() {
     let root = dir.path().join("root");
     std::thread::scope(|s| {
         let hs: Vec<_> = (0..3)
-            .map(|_| s.spawn(|| with_clone(&root, &url, read_both)))
+            .map(|_| s.spawn(|| with_clone(&root, &address(&url), read_both)))
             .collect();
         for h in hs {
             assert_eq!(h.join().unwrap().unwrap(), "real");

@@ -1,4 +1,5 @@
 //! Pattern: Repository – the last catalog accepted per source address, so an older or a forked one is refused.
+//! All spellings of one address share one memory, also the entries written before there was such a rule.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -8,6 +9,7 @@ use fs_kernel_catalogs::{Seen, TrustRefusal};
 use fs_kernel_signing::Digest;
 use serde::{Deserialize, Serialize};
 
+use crate::address::identity_of;
 use crate::atomic::{self, StoreError};
 
 /// What is known about the last accepted file of a source.
@@ -89,6 +91,31 @@ impl FileSerials {
     }
 }
 
+/// What is known under any spelling of `identity`: the highest serial. Two different files under that serial are an error, not a choice.
+fn floor(all: &BTreeMap<String, Stored>, identity: &str) -> Result<Option<Remembered>, StoreError> {
+    let mut found: Option<Remembered> = None;
+    for (_, stored) in all.iter().filter(|(key, _)| identity_of(key) == identity) {
+        let next = open(stored)?;
+        found = Some(match found {
+            Some(old) if old.serial > next.serial => old,
+            Some(old) if old.serial == next.serial => match (old.digest, next.digest) {
+                (Some(a), Some(b)) if a != b => {
+                    return Err(StoreError::Format(format!(
+                        "{identity}: two different files are remembered for serial {}",
+                        old.serial
+                    )));
+                }
+                (a, b) => Remembered {
+                    serial: old.serial,
+                    digest: a.or(b),
+                },
+            },
+            _ => next,
+        });
+    }
+    Ok(found)
+}
+
 fn open(stored: &Stored) -> Result<Remembered, StoreError> {
     match stored {
         Stored::SerialOnly(serial) => Ok(Remembered {
@@ -104,18 +131,14 @@ fn open(stored: &Stored) -> Result<Remembered, StoreError> {
 
 impl SerialMemory for FileSerials {
     fn remembered(&self, url: &str) -> Result<Option<Remembered>, StoreError> {
-        self.load()?.get(url).map(open).transpose()
+        floor(&self.load()?, &identity_of(url))
     }
 
     fn remember(&self, url: &str, seen: &Seen) -> Result<(), MemoryError> {
         let _held = self.lock().map_err(MemoryError::Store)?;
         let mut all = self.load().map_err(MemoryError::Store)?;
-        if let Some(old) = all
-            .get(url)
-            .map(open)
-            .transpose()
-            .map_err(MemoryError::Store)?
-        {
+        let identity = identity_of(url);
+        if let Some(old) = floor(&all, &identity).map_err(MemoryError::Store)? {
             if seen.serial < old.serial {
                 return Err(MemoryError::Refused(TrustRefusal::Rollback {
                     seen: old.serial,
@@ -128,8 +151,9 @@ impl SerialMemory for FileSerials {
                 }));
             }
         }
+        all.retain(|key, _| identity_of(key) != identity);
         all.insert(
-            url.to_owned(),
+            identity,
             Stored::Full {
                 serial: seen.serial,
                 digest: seen.digest.as_str().to_owned(),

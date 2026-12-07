@@ -11,6 +11,7 @@
 //! and what is installable (`fs-module-packages`), commands, forms and storage in `fs-objects` (PK-6).
 #![deny(missing_docs)]
 
+mod address;
 mod atomic;
 mod cache;
 mod clone;
@@ -27,6 +28,7 @@ mod trust_openpgp;
 mod trust_tuf;
 mod trusts;
 
+pub use address::{Address, AddressError, AddressPolicy};
 pub use atomic::StoreError;
 pub use cache::{CATALOG_FRESH_FOR, CatalogCache};
 pub use clone::{ORPHAN_AFTER, with_clone};

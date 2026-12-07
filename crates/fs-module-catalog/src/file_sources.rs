@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use fs_kernel_catalogs::{Source, SourceId};
 use serde::{Deserialize, Serialize};
 
+use crate::address::{AddressPolicy, identity_of};
 use crate::atomic::{self, StoreError};
 use crate::source::{REFERENCE_ID, SourceError, SourceRepository, reference_source};
 
@@ -13,6 +14,7 @@ use crate::source::{REFERENCE_ID, SourceError, SourceRepository, reference_sourc
 pub struct FileSources {
     path: PathBuf,
     sources: Vec<Source>,
+    policy: AddressPolicy,
 }
 
 /// What the file holds: the ids switched off, and the user's own sources.
@@ -32,11 +34,20 @@ struct Entry {
 }
 
 impl FileSources {
-    /// Loads the list; a missing file gives just the reference source.
+    /// Loads the list with `https` addresses only; a missing file gives just the reference source.
     ///
     /// # Errors
-    /// `StoreError` when the file exists but cannot be read or parsed.
+    /// As [`Self::load_with`].
     pub fn load(path: &Path) -> Result<Self, StoreError> {
+        Self::load_with(path, AddressPolicy::default())
+    }
+
+    /// Loads the list under the address setting `policy`.
+    ///
+    /// # Errors
+    /// `StoreError` when the file exists but cannot be read or parsed, and `StoreError::Entry` for an entry whose address is not
+    /// allowed or that repeats an id or an address; nothing is left out silently.
+    pub fn load_with(path: &Path, policy: AddressPolicy) -> Result<Self, StoreError> {
         let doc: Document = match std::fs::read_to_string(path) {
             Ok(text) => toml::from_str(&text).map_err(|e| StoreError::Format(e.to_string()))?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Document::default(),
@@ -45,21 +56,20 @@ impl FileSources {
         let off = |id: &str| doc.disabled.iter().any(|d| d == id);
         let mut reference = reference_source();
         reference.enabled = !off(REFERENCE_ID);
-        let mut sources = vec![reference];
-        for e in doc.source.iter().filter(|e| e.id != REFERENCE_ID) {
-            if sources.iter().all(|s| s.id.0 != e.id) {
-                sources.push(Source {
-                    id: SourceId(e.id.clone()),
-                    url: e.url.clone(),
-                    enabled: !off(&e.id),
-                    reference: false,
-                });
-            }
-        }
-        Ok(Self {
+        let mut list = Self {
             path: path.to_owned(),
-            sources,
-        })
+            sources: vec![reference],
+            policy,
+        };
+        for e in &doc.source {
+            list.add(&e.url, SourceId(e.id.clone()))
+                .and_then(|()| list.set_enabled(&SourceId(e.id.clone()), !off(&e.id)))
+                .map_err(|why| StoreError::Entry {
+                    id: e.id.clone(),
+                    why,
+                })?;
+        }
+        Ok(list)
     }
 
     /// Writes the list to the file.
@@ -102,6 +112,14 @@ impl SourceRepository for FileSources {
     }
     fn add(&mut self, url: &str, id: SourceId) -> Result<(), SourceError> {
         if self.sources.iter().any(|s| s.id == id) {
+            return Err(SourceError::Duplicate);
+        }
+        let address = self.policy.admit(url).map_err(SourceError::Address)?;
+        if self
+            .sources
+            .iter()
+            .any(|s| identity_of(&s.url) == address.identity())
+        {
             return Err(SourceError::Duplicate);
         }
         self.sources.push(Source {

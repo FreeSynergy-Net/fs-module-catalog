@@ -15,9 +15,11 @@ fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
 fs-signing-openpgp.workspace = true
 gix = { version = "0.73", default-features = false, features = ["worktree-mutation", "blocking-network-client", "blocking-http-transport-reqwest-rust-tls"] }
+percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
 sha2.workspace = true
 toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
+url = "2"
 
 [dev-dependencies]
 tempfile = "3"

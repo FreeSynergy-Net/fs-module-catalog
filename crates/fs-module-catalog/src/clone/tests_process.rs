@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use super::tests::read_both;
+use super::tests::{address, read_both};
 use super::*;
 
 /// The child of `two_processes_*`: does nothing unless the parent asked.
@@ -17,7 +17,7 @@ fn child_read() {
     let root = std::path::PathBuf::from(root);
     let lock = std::env::var_os("FS_CF_CHILD_NOLOCK").is_none();
     let marker = root.join("active.marker");
-    let clone = |_: &str, dest: &Path| -> Result<(), String> {
+    let clone = |_: &Address, dest: &Path| -> Result<(), String> {
         fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -31,7 +31,7 @@ fn child_read() {
     };
     with_clone_using(
         &root,
-        "https://example.org/p.git",
+        &address("https://example.org/p.git"),
         &clone,
         lock,
         ORPHAN_AFTER,

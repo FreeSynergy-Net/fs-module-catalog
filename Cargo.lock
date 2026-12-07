@@ -957,12 +957,14 @@ dependencies = [
  "fs-kernel-signing",
  "fs-signing-openpgp",
  "gix",
+ "percent-encoding",
  "pgp",
  "rand 0.8.8",
  "serde",
  "sha2",
  "tempfile",
  "toml",
+ "url",
 ]
 
 [[package]]
