@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/fs-module-catalog"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-module-catalog"
+rust-version = "1.89"
+
+# BEFORE LANDING: the contract crates are not on main of fs-kernel-interfaces yet (order I-1). These path
+# dependencies point to the local worktree of that branch and MUST become a git pin; CI cannot build them.
+[workspace.dependencies]
+fs-kernel-catalogs = { path = "../wt-i1/crates/fs-kernel-catalogs" }
+fs-kernel-registry = { path = "../wt-i1/crates/fs-kernel-registry" }
+fs-kernel-signing = { path = "../wt-i1/crates/fs-kernel-signing" }

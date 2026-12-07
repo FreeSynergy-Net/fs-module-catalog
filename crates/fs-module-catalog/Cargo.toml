@@ -1,0 +1,22 @@
+[package]
+name = "fs-module-catalog"
+description = "FreeSynergy: catalog sources, accepted serials and the one flow that reads a signed catalog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fs-kernel-catalogs.workspace = true
+fs-kernel-registry.workspace = true
+fs-kernel-signing.workspace = true
+gix = { version = "0.73", default-features = false, features = ["worktree-mutation", "blocking-network-client", "blocking-http-transport-reqwest-rust-tls"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
+
+[dev-dependencies]
+tempfile = "3"
