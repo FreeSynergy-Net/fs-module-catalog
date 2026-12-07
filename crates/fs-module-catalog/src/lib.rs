@@ -7,7 +7,7 @@
 //! failure ends the read; nothing is remembered then. No demanded trust object, or one that is not registered: refusal.
 //!
 //! # Deliberately not here
-//! Trust objects and signature code (order I-6), file formats (`fs-catalog-<kind>`), downloading and installing packages
+//! Signature code (`fs-signing-openpgp` over `fs-lib-signature`), file formats (`fs-catalog-<kind>`), downloading and installing packages
 //! and what is installable (`fs-module-packages`), commands, forms and storage in `fs-objects` (PK-6).
 #![deny(missing_docs)]
 
@@ -18,9 +18,13 @@ mod delivery;
 mod file_sources;
 mod fresh;
 mod git;
+mod measure;
 mod memory;
 mod reader;
 mod source;
+mod trust_openpgp;
+mod trust_tuf;
+mod trusts;
 
 pub use atomic::StoreError;
 pub use cache::{CATALOG_FRESH_FOR, CatalogCache};
@@ -28,7 +32,11 @@ pub use clone::{ORPHAN_AFTER, with_clone};
 pub use delivery::{Delivered, Delivery};
 pub use file_sources::FileSources;
 pub use fresh::freshness;
+pub use fs_signing_openpgp::{KeyError, TrustedKeys};
 pub use git::{GitDelivery, clone_catalog};
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};
 pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, ReadRefusal};
 pub use source::{REFERENCE_ID, REFERENCE_URL, SourceError, SourceRepository, reference_source};
+pub use trust_openpgp::{OPENPGP_CATALOG, OpenPgpCatalog};
+pub use trust_tuf::{TUF, Tuf};
+pub use trusts::{StandardTrust, standard_trust};

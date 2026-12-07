@@ -1,18 +1,16 @@
 //! Pattern: Template method – the ONE way a signed catalog is read; delivery, format, trust and memory are the objects in it.
 
-use std::fmt::Write;
-
 use fs_kernel_catalogs::{
     CatalogError, Claims, Entry, Exchange, Fetched, Seen, Skipped, Source, SourceTrust,
     TrustRefusal, Vouched,
 };
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Digest;
-use sha2::{Digest as _, Sha256};
 
 use crate::atomic::StoreError;
 use crate::delivery::{Delivered, Delivery};
 use crate::fresh::freshness;
+use crate::measure::measure;
 use crate::memory::{MemoryError, Remembered, SerialMemory};
 
 /// The largest catalog file read when nothing else is set.
@@ -119,7 +117,7 @@ impl CatalogReader {
             .memory
             .remembered(&source.url)
             .map_err(ReadRefusal::Memory)?;
-        let digest = measure(&delivered.file)?;
+        let digest = measure(&delivered.file).map_err(ReadRefusal::Trust)?;
         let vouched = ask(
             &trusts,
             source,
@@ -166,16 +164,6 @@ impl CatalogReader {
             })
             .collect()
     }
-}
-
-fn measure(bytes: &[u8]) -> Result<Digest, ReadRefusal> {
-    let hex = Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, byte| {
-            let _ = write!(hex, "{byte:02x}");
-            hex
-        });
-    Digest::parse(&hex).map_err(|e| ReadRefusal::Trust(TrustRefusal::Failed(e.0)))
 }
 
 /// Every object vouches, and for exactly these bytes and this serial.

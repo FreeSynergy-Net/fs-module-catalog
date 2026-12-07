@@ -1,0 +1,23 @@
+[package]
+name = "fs-signing-openpgp"
+description = "FreeSynergy: the OpenPGP objects of the contract `signing` (verifier `openpgp-detached`), a thin wrapper of fs-lib-signature"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+# No OpenPGP code here: everything cryptographic is fs-lib-signature.
+[dependencies]
+fs-kernel-registry.workspace = true
+fs-kernel-signing.workspace = true
+fs-lib-signature.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+# Test keys are generated in the tests; no real private key is used.
+pgp = { version = "0.21", default-features = false }
+rand = "0.8"

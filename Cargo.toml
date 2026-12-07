@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-module-catalog"]
+members = ["crates/fs-module-catalog", "crates/fs-signing-openpgp"]
 
 [workspace.package]
 version = "0.1.0"
@@ -16,3 +16,6 @@ rust-version = "1.89"
 fs-kernel-catalogs = { path = "../wt-i1/crates/fs-kernel-catalogs" }
 fs-kernel-registry = { path = "../wt-i1/crates/fs-kernel-registry" }
 fs-kernel-signing = { path = "../wt-i1/crates/fs-kernel-signing" }
+fs-signing-openpgp = { path = "crates/fs-signing-openpgp" }
+fs-lib-signature = { version = "0.1", registry = "freesynergy" }
+sha2 = "0.10"
