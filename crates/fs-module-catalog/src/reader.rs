@@ -1,17 +1,15 @@
 //! Pattern: Template method – the ONE way a signed catalog is read; delivery, format, trust and memory are the objects in it.
 
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, Exchange, Fetched, Seen, Skipped, Source, SourceTrust,
-    TrustRefusal, Vouched,
+    CatalogError, Claims, Entry, Exchange, Fetched, Floor, Seen, Skipped, Source, SourceTrust,
+    TrustRefusal, Vouched, freshness,
 };
 use fs_kernel_registry::Registry;
 use fs_kernel_signing::Digest;
 
 use crate::atomic::StoreError;
 use crate::delivery::{Delivered, Delivery};
-use crate::fresh::freshness;
-use crate::measure::measure;
-use crate::memory::{MemoryError, Remembered, SerialMemory};
+use crate::memory::{MemoryError, SerialMemory};
 
 /// The largest catalog file read when nothing else is set.
 pub const DEFAULT_MAX_BYTES: usize = 8 * 1024 * 1024;
@@ -24,6 +22,9 @@ pub struct Accepted {
     pub skipped: Vec<Skipped>,
     /// Who vouched, one per demanded trust object, in the order of the demand. Never empty.
     pub vouched: Vec<Vouched>,
+    /// A note: the memory held this serial for the source without a hash. Such a record is no floor, so the source
+    /// counted as first contact (or only its records with a hash counted). The record is replaced by this read.
+    pub unhashed: Option<u64>,
 }
 
 /// Why a catalog was not read. Nothing was remembered.
@@ -132,17 +133,18 @@ impl CatalogReader {
             .memory
             .remembered(&source.url)
             .map_err(ReadRefusal::Memory)?;
-        let digest = measure(&delivered.file).map_err(ReadRefusal::Trust)?;
+        let digest = Digest::of(&delivered.file);
         let vouched = ask(
             trusts,
             source,
             delivered,
             claims,
             &digest,
-            remembered.as_ref(),
+            remembered.seen.as_ref(),
             now,
         )?;
-        freshness(claims, &digest, remembered.as_ref(), now).map_err(ReadRefusal::Trust)?;
+        let floor = remembered.seen.as_ref().map(Floor::from);
+        freshness(claims, &digest, floor, now).map_err(ReadRefusal::Trust)?;
         // `demanded` is never empty, and every proof in `vouched` is for these bytes.
         let proof = vouched.first().ok_or(ReadRefusal::NoTrust(None))?;
         let reading = format
@@ -162,6 +164,7 @@ impl CatalogReader {
             entries: reading.entries,
             skipped: reading.skipped,
             vouched,
+            unhashed: remembered.unhashed,
         })
     }
 
@@ -188,22 +191,15 @@ fn ask(
     delivered: &Delivered<'_>,
     claims: Claims,
     digest: &Digest,
-    remembered: Option<&Remembered>,
+    seen: Option<&Seen>,
     now: u64,
 ) -> Result<Vec<Vouched>, ReadRefusal> {
-    // A serial without a hash cannot be handed in as `Seen`; the floor in `read` still holds it.
-    let seen = remembered.and_then(|r| {
-        r.digest.clone().map(|digest| Seen {
-            serial: r.serial,
-            digest,
-        })
-    });
     trusts
         .iter()
         .map(|trust| {
             let mut fetched = Fetched::new(source, delivered.name, &delivered.file, claims, now)
                 .with_proofs(delivered.proofs);
-            if let Some(seen) = &seen {
+            if let Some(seen) = seen {
                 fetched = fetched.with_seen(seen);
             }
             let vouched = trust.check(&fetched).map_err(ReadRefusal::Trust)?;

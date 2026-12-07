@@ -12,9 +12,8 @@ rust-version = "1.89"
 
 # The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
 [workspace.dependencies]
-fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
-fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "1c94220ff0f31f8d685a38351bb29e4589a649ba", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
-fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "1cdfa1464f26fb8adefa57fc5a24d0d467fd1be5" }
-sha2 = "0.10"
+fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "0a4c71f81ab38e10d685e67e7278a20de021de31" }

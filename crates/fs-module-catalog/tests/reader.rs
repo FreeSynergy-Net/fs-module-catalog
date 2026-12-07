@@ -80,6 +80,7 @@ fn serial(dir: &Path) -> Option<u64> {
     FileSerials::new(&dir.join("serials.toml"))
         .remembered(&reference_source().url)
         .unwrap()
+        .seen
         .map(|r| r.serial)
 }
 
@@ -164,17 +165,25 @@ fn a_vouched_file_that_cannot_be_read_does_not_move_the_serial() {
 }
 
 #[test]
-fn a_serial_from_the_old_file_still_holds_and_a_broken_memory_refuses() {
+fn a_serial_without_a_hash_is_first_contact_and_the_caller_is_told() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("serials.toml");
     std::fs::write(&path, format!("\"{}\" = 5\n", reference_source().url)).unwrap();
-    let (result, _) = run(dir.path(), FOUR, GOOD, &["first"], 50);
-    assert!(matches!(
-        result,
-        Err(ReadRefusal::Trust(TrustRefusal::Rollback { .. }))
-    ));
-    run(dir.path(), FIVE, GOOD, &["first"], 50).0.unwrap();
-    std::fs::write(&path, "[[[").unwrap();
+    let read = || {
+        reader(dir.path(), FOUR, GOOD, &["first"], &Fake::default())
+            .read(&reference_source(), "fake", 50)
+            .unwrap()
+            .unhashed
+    };
+    assert_eq!(read(), Some(5));
+    assert_eq!(serial(dir.path()), Some(4));
+    assert_eq!(read(), None);
+}
+
+#[test]
+fn a_broken_memory_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("serials.toml"), "[[[").unwrap();
     let (result, reads) = run(dir.path(), FIVE, GOOD, &["first"], 50);
     assert!(matches!(result, Err(ReadRefusal::Memory(_))));
     assert_eq!(reads, 0);

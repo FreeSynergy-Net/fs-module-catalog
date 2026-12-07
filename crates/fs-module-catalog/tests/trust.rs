@@ -2,6 +2,7 @@
 //! themselves are tested in `fs-signing-openpgp`.
 
 use std::collections::BTreeMap;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_kernel_catalogs::{
     CatalogError, Claims, Entry, Exchange, Fetched, FileName, ProofFault, Proofs, Reading, Source,
@@ -14,17 +15,24 @@ use fs_module_catalog::{
 };
 use fs_signing_openpgp::testkeys::{self as keys, SignedSecretKey};
 
-// `5|100|a`: serial 5, valid before second 100.
+// A catalog of serial 5. The signature is made now and judged at the time of the read, so the tests read today.
 const FIVE: &[u8] = b"5|100|a";
 
 fn trusted(key: &SignedSecretKey) -> TrustedKeys {
     TrustedKeys::only(&[&keys::public(key)]).unwrap()
 }
 
+fn today() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}
+
 fn claims() -> Claims {
     Claims {
         serial: 5,
-        expires: Some(100),
+        expires: Some(today() + 3600),
     }
 }
 
@@ -57,7 +65,7 @@ fn beside(signature: Option<&[u8]>) -> Files {
 fn ask(trust: &dyn SourceTrust, proof: Option<&[u8]>) -> Result<Vouched, TrustRefusal> {
     let source = reference_source();
     let (name, files) = (catalog(), beside(proof));
-    trust.check(&Fetched::new(&source, &name, FIVE, claims(), 50).with_proofs(&files))
+    trust.check(&Fetched::new(&source, &name, FIVE, claims(), today()).with_proofs(&files))
 }
 
 #[test]
@@ -132,7 +140,7 @@ fn read(
         Box::new(FileSerials::new(&dir.join("serials.toml"))),
     )
     .demanding(&trust.demand)
-    .read(&reference_source(), "fake", 50)
+    .read(&reference_source(), "fake", today())
     .map(|a| a.vouched.iter().map(|v| v.by_key().to_owned()).collect())
 }
 

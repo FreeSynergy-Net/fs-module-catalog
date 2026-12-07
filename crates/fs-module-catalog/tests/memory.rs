@@ -23,7 +23,11 @@ fn another_spelling_does_not_lose_the_floor() {
         "https://github.com/FreeSynergy-Net/Catalog.git",
         "https://GitHub.com/freesynergy-net/catalog/",
     ] {
-        assert_eq!(memory.remembered(url).unwrap().unwrap().serial, 7, "{url}");
+        assert_eq!(
+            memory.remembered(url).unwrap().seen.unwrap().serial,
+            7,
+            "{url}"
+        );
         assert!(matches!(
             memory.remember(url, &seen(6, 'a')),
             Err(MemoryError::Refused(TrustRefusal::Rollback {
@@ -39,33 +43,49 @@ fn another_spelling_does_not_lose_the_floor() {
 }
 
 #[test]
-fn entries_written_under_the_raw_text_still_hold() {
+fn a_serial_without_a_hash_is_a_note_and_never_a_floor() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("serials.toml");
-    // The old file: raw texts as keys, some of one repository, some without a hash.
+    // The old file: raw texts as keys, serials without a hash.
     std::fs::write(
         &path,
         "\"https://github.com/FreeSynergy-Net/Catalog\" = 4\n\
          \"https://github.com/FreeSynergy-Net/Catalog.git\" = 9\n\
-         \"git@example.org:org/repo.git\" = 3\n\
-         \"/srv/catalog\" = 2\n",
+         \"git@example.org:org/repo.git\" = 3\n",
     )
     .unwrap();
     let memory = FileSerials::new(&path);
-    let floor = |url: &str| memory.remembered(url).unwrap().map(|r| r.serial);
-    assert_eq!(floor(REFERENCE_URL), Some(9));
-    assert_eq!(floor("ssh://git@example.org/org/repo"), Some(3));
-    assert_eq!(floor("file:///srv/catalog"), Some(2));
-    memory.remember(REFERENCE_URL, &seen(10, 'a')).unwrap();
-    // Folded into one entry; the others are untouched.
-    assert_eq!(
-        floor("https://github.com/FreeSynergy-Net/Catalog.git"),
-        Some(10)
+    let old = memory.remembered(REFERENCE_URL).unwrap();
+    assert_eq!((old.seen, old.unhashed), (None, Some(9)));
+    // First contact: an older serial is taken, and the old records of this source are gone.
+    memory.remember(REFERENCE_URL, &seen(2, 'a')).unwrap();
+    let now = memory.remembered(REFERENCE_URL).unwrap();
+    assert_eq!((now.seen, now.unhashed), (Some(seen(2, 'a')), None));
+    // Another source keeps its record; it is written back as it was.
+    let other = memory.remembered("ssh://git@example.org/org/repo").unwrap();
+    assert_eq!((other.seen, other.unhashed), (None, Some(3)));
+}
+
+#[test]
+fn a_record_with_a_hash_holds_next_to_one_without() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("serials.toml");
+    let text = format!(
+        "\"https://example.org/c.git\" = 9\n\
+         [\"https://example.org/c\"]\nserial = 5\ndigest = \"{}\"\n",
+        digest('a').as_str()
     );
-    assert_eq!(floor("ssh://git@example.org/org/repo"), Some(3));
-    assert_eq!(floor("file:///srv/catalog"), Some(2));
-    let text = std::fs::read_to_string(&path).unwrap();
-    assert_eq!(text.to_lowercase().matches("freesynergy-net").count(), 1);
+    std::fs::write(&path, text).unwrap();
+    let memory = FileSerials::new(&path);
+    let found = memory.remembered("https://example.org/c").unwrap();
+    assert_eq!((found.seen, found.unhashed), (Some(seen(5, 'a')), Some(9)));
+    assert!(matches!(
+        memory.remember("https://example.org/c", &seen(4, 'a')),
+        Err(MemoryError::Refused(TrustRefusal::Rollback {
+            seen: 5,
+            got: 4
+        }))
+    ));
 }
 
 #[test]

@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use sha2::{Digest, Sha256};
+use fs_kernel_signing::Digest;
 
 use crate::address::Address;
 use crate::git::clone_catalog;
@@ -90,13 +90,8 @@ pub(crate) fn with_clone_using<T>(
 
 /// The folder that holds the last clone of `url`.
 fn place_of(sources: &Path, url: &str) -> PathBuf {
-    let hash = Sha256::digest(url.as_bytes());
-    let short = hash.iter().take(8).fold(String::new(), |mut acc, b| {
-        use std::fmt::Write;
-        let _ = write!(acc, "{b:02x}");
-        acc
-    });
-    sources.join(format!("work-{short}"))
+    let hash = Digest::of(url.as_bytes());
+    sources.join(format!("work-{}", &hash.as_str()[..16]))
 }
 
 fn unique(sources: &Path, prefix: &str) -> PathBuf {

@@ -2,6 +2,22 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- Contracts pinned to fs-kernel-interfaces 1c94220f. The SHA-256 is `Digest::of` and the rule for serial, fork and expiry is `freshness` of the contracts; the module no longer exports a `freshness` of its own and does not depend on `sha2`.
+- BREAK: a remembered serial without a hash (the old `serials.toml`) is no floor any more. The source counts as first contact, `Accepted::unhashed` names the serial, the record is replaced by the next accepted file. `SerialMemory::remembered` answers `Remembered { seen, unhashed }`.
+- The signature of a catalog is judged at the time handed to `CatalogReader::read`, the same as its expiry.
+- Written with the help of Claude (Anthropic).
+
+### Deutsch
+
+- Verträge fest auf fs-kernel-interfaces 1c94220f. Der SHA-256 ist `Digest::of` und die Regel für Seriennummer, Gabelung und Ablauf ist `freshness` der Verträge; das module exportiert kein eigenes `freshness` mehr und hängt nicht mehr an `sha2`.
+- BRUCH: eine gemerkte Seriennummer ohne Hash (die alte `serials.toml`) ist keine Untergrenze mehr. Die Quelle gilt als Erstkontakt, `Accepted::unhashed` nennt die Nummer, der Eintrag wird durch die nächste angenommene Datei ersetzt. `SerialMemory::remembered` antwortet `Remembered { seen, unhashed }`.
+- Die Signatur eines Katalogs wird zu dem Zeitpunkt beurteilt, den `CatalogReader::read` bekommt, wie sein Ablauf.
+- Mit Hilfe von Claude (Anthropic) geschrieben.
+
 ## 0.1.0
 
 ### English

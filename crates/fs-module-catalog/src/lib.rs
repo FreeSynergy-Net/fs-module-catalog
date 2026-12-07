@@ -3,11 +3,11 @@
 //!
 //! # The flow, fail closed
 //! deliver, size limit, `Exchange::claims` (nobody has vouched yet), every demanded `SourceTrust` object vouches for
-//! these very bytes, rollback/fork/expiry floor ([`freshness`]), full `Exchange::read` with the `Vouched`, remember serial and digest. Any
+//! these very bytes, rollback/fork/expiry floor (`freshness` of the contract, with the memory as the floor and the same `now`), full `Exchange::read` with the `Vouched`, remember serial and digest. Any
 //! failure ends the read; nothing is remembered then. No demanded trust object, or one that is not registered: refusal.
 //!
 //! # Deliberately not here
-//! Signature code (`fs-signing-openpgp` over `fs-lib-signature`), file formats (`fs-catalog-<kind>`), downloading and installing packages
+//! Signature code (`fs-signing-openpgp` over `fs-lib-signature`), the SHA-256 and the serial rule (contracts), file formats (`fs-catalog-<kind>`), downloading and installing packages
 //! and what is installable (`fs-module-packages`), commands, forms and storage in `fs-objects` (PK-6).
 #![deny(missing_docs)]
 
@@ -18,9 +18,7 @@ mod clone;
 mod clone_proofs;
 mod delivery;
 mod file_sources;
-mod fresh;
 mod git;
-mod measure;
 mod memory;
 mod reader;
 mod screenshot;
@@ -34,7 +32,6 @@ pub use cache::{CATALOG_FRESH_FOR, CatalogCache};
 pub use clone::{ORPHAN_AFTER, with_clone};
 pub use delivery::{Delivered, Delivery};
 pub use file_sources::FileSources;
-pub use fresh::freshness;
 pub use fs_signing_openpgp::{KeyError, OPENPGP_CATALOG, OpenPgpCatalog, TrustedKeys};
 pub use git::{GitDelivery, clone_catalog};
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};

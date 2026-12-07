@@ -5,20 +5,21 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_catalogs::{Seen, TrustRefusal};
+use fs_kernel_catalogs::{Claims, Floor, Seen, TrustRefusal, freshness};
 use fs_kernel_signing::Digest;
 use serde::{Deserialize, Serialize};
 
 use crate::address::identity_of;
 use crate::atomic::{self, StoreError};
 
-/// What is known about the last accepted file of a source.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// What the memory holds for a source.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Remembered {
-    /// Its serial.
-    pub serial: u64,
-    /// Its SHA-256; `None` for a serial taken over from the old `serials.toml`, which kept no hash.
-    pub digest: Option<Digest>,
+    /// The last accepted file, serial and SHA-256: the floor. `None`: first contact.
+    pub seen: Option<Seen>,
+    /// A note, never a floor: the highest serial kept without a hash (the old `serials.toml` kept none). Without the
+    /// hash "same serial, other bytes" cannot be seen; such a record is not served and not rescued.
+    pub unhashed: Option<u64>,
 }
 
 /// Why a file could not be remembered.
@@ -32,11 +33,11 @@ pub enum MemoryError {
 
 /// Pattern: Repository – the accepted serial and digest per source address.
 pub trait SerialMemory: Send + Sync {
-    /// What was accepted last from `url`; `None` on first contact.
+    /// What was accepted last from `url`; no [`Remembered::seen`] on first contact.
     ///
     /// # Errors
     /// [`StoreError`] when the memory is there but unreadable; never answered as "first contact".
-    fn remembered(&self, url: &str) -> Result<Option<Remembered>, StoreError>;
+    fn remembered(&self, url: &str) -> Result<Remembered, StoreError>;
 
     /// Notes an accepted file. The memory only moves forward.
     ///
@@ -91,66 +92,49 @@ impl FileSerials {
     }
 }
 
-/// What is known under any spelling of `identity`: the highest serial. Two different files under that serial are an error, not a choice.
-fn floor(all: &BTreeMap<String, Stored>, identity: &str) -> Result<Option<Remembered>, StoreError> {
-    let mut found: Option<Remembered> = None;
+/// What is known under any spelling of `identity`: the highest serial with a hash. Two different files under that
+/// serial are an error, not a choice. A serial without a hash is only noted.
+fn recall(all: &BTreeMap<String, Stored>, identity: &str) -> Result<Remembered, StoreError> {
+    let mut found = Remembered::default();
     for (_, stored) in all.iter().filter(|(key, _)| identity_of(key) == identity) {
-        let next = open(stored)?;
-        found = Some(match found {
-            Some(old) if old.serial > next.serial => old,
-            Some(old) if old.serial == next.serial => match (old.digest, next.digest) {
-                (Some(a), Some(b)) if a != b => {
-                    return Err(StoreError::Format(format!(
-                        "{identity}: two different files are remembered for serial {}",
-                        old.serial
-                    )));
-                }
-                (a, b) => Remembered {
-                    serial: old.serial,
-                    digest: a.or(b),
-                },
-            },
-            _ => next,
-        });
+        let (serial, digest) = match stored {
+            Stored::SerialOnly(serial) => {
+                found.unhashed = found.unhashed.max(Some(*serial));
+                continue;
+            }
+            Stored::Full { serial, digest } => (*serial, digest),
+        };
+        let digest = Digest::parse(digest).map_err(|e| StoreError::Format(e.0))?;
+        match &found.seen {
+            Some(old) if old.serial > serial => {}
+            Some(old) if old.serial == serial && old.digest != digest => {
+                return Err(StoreError::Format(format!(
+                    "{identity}: two different files are remembered for serial {serial}"
+                )));
+            }
+            _ => found.seen = Some(Seen { serial, digest }),
+        }
     }
     Ok(found)
 }
 
-fn open(stored: &Stored) -> Result<Remembered, StoreError> {
-    match stored {
-        Stored::SerialOnly(serial) => Ok(Remembered {
-            serial: *serial,
-            digest: None,
-        }),
-        Stored::Full { serial, digest } => Ok(Remembered {
-            serial: *serial,
-            digest: Some(Digest::parse(digest).map_err(|e| StoreError::Format(e.0))?),
-        }),
-    }
-}
-
 impl SerialMemory for FileSerials {
-    fn remembered(&self, url: &str) -> Result<Option<Remembered>, StoreError> {
-        floor(&self.load()?, &identity_of(url))
+    fn remembered(&self, url: &str) -> Result<Remembered, StoreError> {
+        recall(&self.load()?, &identity_of(url))
     }
 
     fn remember(&self, url: &str, seen: &Seen) -> Result<(), MemoryError> {
         let _held = self.lock().map_err(MemoryError::Store)?;
         let mut all = self.load().map_err(MemoryError::Store)?;
         let identity = identity_of(url);
-        if let Some(old) = floor(&all, &identity).map_err(MemoryError::Store)? {
-            if seen.serial < old.serial {
-                return Err(MemoryError::Refused(TrustRefusal::Rollback {
-                    seen: old.serial,
-                    got: seen.serial,
-                }));
-            }
-            if seen.serial == old.serial && old.digest.is_some_and(|d| d != seen.digest) {
-                return Err(MemoryError::Refused(TrustRefusal::Forked {
-                    serial: seen.serial,
-                }));
-            }
-        }
+        let old = recall(&all, &identity).map_err(MemoryError::Store)?;
+        // The rule of the contract for serial and fork; the memory knows no expiry, so no time is asked.
+        let claims = Claims {
+            serial: seen.serial,
+            expires: None,
+        };
+        let floor = old.seen.as_ref().map(Floor::from);
+        freshness(claims, &seen.digest, floor, 0).map_err(MemoryError::Refused)?;
         all.retain(|key, _| identity_of(key) != identity);
         all.insert(
             identity,
