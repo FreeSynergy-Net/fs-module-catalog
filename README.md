@@ -2,7 +2,7 @@
 
 The catalog module: where descriptions come from, what was accepted from each source, and the one flow that reads a signed catalog over the contracts of `fs-kernel-catalogs`.
 
-- Sources: `SourceRepository`, `FileSources`, the built-in reference source (can be switched off, never removed).
+- Sources: `SourceRepository`, `FileSources`, the built-in reference source <https://github.com/FreeSynergy-Net/Catalog> (can be switched off, never removed).
 - Memory: `SerialMemory`, `FileSerials` (serial and SHA-256 per source address; only moves forward).
 - `CatalogReader`: deliver, size limit, `claims`, every demanded `SourceTrust` vouches, rollback/fork/expiry, `read`, remember. It fails closed.
 - `Delivery`, `GitDelivery`: a shallow clone per source, never half there.

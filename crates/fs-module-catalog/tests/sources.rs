@@ -12,6 +12,10 @@ fn missing_file_gives_the_reference_source() {
     let s = FileSources::load(&dir.path().join("sources.toml")).unwrap();
     assert_eq!(s.list().len(), 1);
     assert!(s.list()[0].reference && s.list()[0].enabled);
+    assert_eq!(
+        s.list()[0].url,
+        "https://github.com/FreeSynergy-Net/Catalog"
+    );
 }
 
 #[test]

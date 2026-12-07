@@ -5,8 +5,8 @@ use fs_kernel_catalogs::{Source, SourceId};
 
 /// Id of the built-in reference source.
 pub const REFERENCE_ID: &str = "freesynergy";
-/// Git URL of the built-in reference source (provisional).
-pub const REFERENCE_URL: &str = "https://github.com/FreeSynergy/Catalog";
+/// Git URL of the built-in reference source.
+pub const REFERENCE_URL: &str = "https://github.com/FreeSynergy-Net/Catalog";
 
 /// The built-in reference source, enabled.
 #[must_use]
