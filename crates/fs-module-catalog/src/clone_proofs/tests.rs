@@ -1,3 +1,5 @@
+//! Pattern: Test fixture – the proof files of one clone: the rules of the contract, links, folding names, the budget.
+
 use fs_kernel_catalogs::conformance::run_proofs;
 
 use super::*;
