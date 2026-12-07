@@ -10,12 +10,11 @@ authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-catalog"
 rust-version = "1.89"
 
-# BEFORE LANDING: the contract crates are not on main of fs-kernel-interfaces yet (order I-1). These path
-# dependencies point to the local worktree of that branch and MUST become a git pin; CI cannot build them.
+# The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
 [workspace.dependencies]
-fs-kernel-catalogs = { path = "../wt-i1/crates/fs-kernel-catalogs" }
-fs-kernel-registry = { path = "../wt-i1/crates/fs-kernel-registry" }
-fs-kernel-signing = { path = "../wt-i1/crates/fs-kernel-signing" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "900b8ba4aa71c0f8132caa6a8d5d04f5c478bc3c" }
 fs-signing-openpgp = { path = "crates/fs-signing-openpgp" }
 fs-lib-signature = { version = "0.1", registry = "freesynergy" }
 sha2 = "0.10"

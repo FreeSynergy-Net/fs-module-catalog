@@ -1,13 +1,14 @@
 //! The read flow with a fake trust, a fake format and a fake delivery: fail closed everywhere.
 
 use std::any::Any;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, EntryId, Exchange, Fetched, Reading, Skipped, Source, SourceTrust,
-    TrustRefusal, Vouched,
+    CatalogError, Claims, Entry, EntryId, Exchange, Fetched, FileName, ProofFault, Proofs, Reading,
+    Skipped, Source, SourceTrust, TrustRefusal, Vouched,
 };
 use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::Digest;
@@ -96,7 +97,7 @@ impl Exchange for Fake {
         Err(CatalogError::NotWritable("fake".into()))
     }
 }
-/// Vouches with the hash it is told when the proof says `good`; it forgets rollback and expiry on purpose.
+/// Vouches with the hash it is told when the file under its own key says `good`; it forgets rollback and expiry on purpose.
 struct Trust(&'static str, String);
 impl Keyed for Trust {
     fn key(&self) -> &str {
@@ -105,7 +106,8 @@ impl Keyed for Trust {
 }
 impl SourceTrust for Trust {
     fn check(&self, fetched: &Fetched<'_>) -> Result<Vouched, TrustRefusal> {
-        match fetched.proof {
+        let name = FileName::parse(self.0).unwrap();
+        match fetched.proofs.proof(&name, 64).unwrap().as_deref() {
             None => Err(TrustRefusal::Unsigned),
             Some(b"good") => Ok(Vouched::by(
                 self,
@@ -117,10 +119,33 @@ impl SourceTrust for Trust {
     }
 }
 
-struct Fixed(Delivered);
+/// The proof files of a fake source, by name.
+#[derive(Debug, Clone, Default)]
+struct Files(BTreeMap<String, Vec<u8>>);
+impl Proofs for Files {
+    fn proof(&self, name: &FileName, limit: usize) -> Result<Option<Vec<u8>>, ProofFault> {
+        match self.0.get(name.as_str()) {
+            Some(bytes) if bytes.len() > limit => Err(ProofFault::TooLarge),
+            bytes => Ok(bytes.cloned()),
+        }
+    }
+}
+
+struct Fixed(Vec<u8>, Files);
 impl Delivery for Fixed {
-    fn deliver(&self, _: &Source, _: &str, _: usize) -> Result<Delivered, String> {
-        Ok(self.0.clone())
+    fn deliver(
+        &self,
+        _: &Source,
+        _: &str,
+        _: usize,
+        take: &mut dyn FnMut(Delivered<'_>),
+    ) -> Result<(), String> {
+        take(Delivered {
+            name: &FileName::parse("catalog.xml").unwrap(),
+            file: self.0.clone(),
+            proofs: &self.1,
+        });
+        Ok(())
     }
 }
 
@@ -139,17 +164,16 @@ fn reader(
     }
     let mut formats: Registry<dyn Exchange> = Registry::new();
     formats.register(Box::new(reads.clone())).unwrap();
-    let delivered = Delivered {
-        file: file.0.as_bytes().to_vec(),
-        proofs: proofs
+    let proofs = Files(
+        proofs
             .iter()
             .map(|(k, v)| ((*k).to_owned(), v.as_bytes().to_vec()))
             .collect(),
-    };
+    );
     CatalogReader::new(
         trusts,
         formats,
-        Box::new(Fixed(delivered)),
+        Box::new(Fixed(file.0.as_bytes().to_vec(), proofs)),
         Box::new(FileSerials::new(&dir.join("serials.toml"))),
     )
     .demanding(demand)
@@ -297,4 +321,32 @@ fn disabled_source_unknown_format_and_oversize_file_are_refused() {
         Err(ReadRefusal::TooLarge)
     ));
     assert_eq!(reads.0.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_delivery_that_hands_over_nothing_is_a_refusal() {
+    struct Silent;
+    impl Delivery for Silent {
+        fn deliver(
+            &self,
+            _: &Source,
+            _: &str,
+            _: usize,
+            _: &mut dyn FnMut(Delivered<'_>),
+        ) -> Result<(), String> {
+            Ok(())
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut trusts: Registry<dyn SourceTrust> = Registry::new();
+    trusts
+        .register(Box::new(Trust("first", FIVE.1.to_owned())))
+        .unwrap();
+    let mut formats: Registry<dyn Exchange> = Registry::new();
+    formats.register(Box::new(Fake::default())).unwrap();
+    let memory = FileSerials::new(&dir.path().join("serials.toml"));
+    let result = CatalogReader::new(trusts, formats, Box::new(Silent), Box::new(memory))
+        .demanding(&["first"])
+        .read(&reference_source(), "fake", 50);
+    assert!(matches!(result, Err(ReadRefusal::Delivery(_))));
 }

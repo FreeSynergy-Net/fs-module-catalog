@@ -3,15 +3,17 @@
 #[path = "../../fs-signing-openpgp/tests/keys/mod.rs"]
 mod keys;
 
+use std::collections::BTreeMap;
+
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, Exchange, Fetched, Reading, Seen, Source, SourceTrust,
-    TrustRefusal, Vouched,
+    CatalogError, Claims, Entry, Exchange, Fetched, FileName, ProofFault, Proofs, Reading, Seen,
+    Source, SourceTrust, TrustRefusal, Vouched,
 };
 use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::{
     CatalogReader, Delivered, Delivery, FileSerials, OPENPGP_CATALOG, OpenPgpCatalog, ReadRefusal,
-    TUF, TrustedKeys, Tuf, reference_source, standard_trust,
+    TrustedKeys, Tuf, reference_source, standard_trust,
 };
 use pgp::composed::SignedSecretKey;
 
@@ -30,6 +32,32 @@ fn claims() -> Claims {
     }
 }
 
+/// The proof files of a fake source, by name.
+#[derive(Debug, Clone, Default)]
+struct Files(BTreeMap<String, Vec<u8>>);
+impl Proofs for Files {
+    fn proof(&self, name: &FileName, limit: usize) -> Result<Option<Vec<u8>>, ProofFault> {
+        match self.0.get(name.as_str()) {
+            Some(bytes) if bytes.len() > limit => Err(ProofFault::TooLarge),
+            bytes => Ok(bytes.cloned()),
+        }
+    }
+}
+
+fn catalog() -> FileName {
+    FileName::parse("catalog.xml").unwrap()
+}
+
+/// A source with this signature beside `catalog.xml`, or with nothing.
+fn beside(signature: Option<&[u8]>) -> Files {
+    Files(
+        signature
+            .map(|s| ("catalog.xml.asc".to_owned(), s.to_vec()))
+            .into_iter()
+            .collect(),
+    )
+}
+
 fn ask(
     trust: &dyn SourceTrust,
     file: &[u8],
@@ -38,10 +66,8 @@ fn ask(
     now: u64,
 ) -> Result<Vouched, TrustRefusal> {
     let source = reference_source();
-    let mut fetched = Fetched::new(&source, file, claims(), now);
-    if let Some(proof) = proof {
-        fetched = fetched.with_proof(proof);
-    }
+    let (name, files) = (catalog(), beside(proof));
+    let mut fetched = Fetched::new(&source, &name, file, claims(), now).with_proofs(&files);
     if let Some(seen) = seen {
         fetched = fetched.with_seen(seen);
     }
@@ -87,6 +113,14 @@ fn wrong_key_tampered_truncated_and_missing_signatures_are_refused() {
         ask(&empty, FIVE, Some(&good), None, 50).unwrap_err(),
         TrustRefusal::NoRoot
     );
+}
+
+#[test]
+fn a_signature_that_cannot_be_had_is_a_fault_and_not_unsigned() {
+    let trust = OpenPgpCatalog::new(trusted(&keys::key("catalog")));
+    let huge = vec![b'x'; 64 * 1024 + 1];
+    let r = ask(&trust, FIVE, Some(&huge), None, 50);
+    assert!(matches!(r, Err(TrustRefusal::Failed(_))), "{r:?}");
 }
 
 #[test]
@@ -156,13 +190,19 @@ impl Exchange for Fake {
 
 struct Fixed(Vec<u8>);
 impl Delivery for Fixed {
-    fn deliver(&self, _: &Source, _: &str, _: usize) -> Result<Delivered, String> {
-        Ok(Delivered {
+    fn deliver(
+        &self,
+        _: &Source,
+        _: &str,
+        _: usize,
+        take: &mut dyn FnMut(Delivered<'_>),
+    ) -> Result<(), String> {
+        take(Delivered {
+            name: &catalog(),
             file: FIVE.to_vec(),
-            proofs: [OPENPGP_CATALOG, TUF]
-                .map(|k| (k.to_owned(), self.0.clone()))
-                .into(),
-        })
+            proofs: &beside(Some(&self.0)),
+        });
+        Ok(())
     }
 }
 

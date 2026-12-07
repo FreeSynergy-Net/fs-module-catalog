@@ -1,15 +1,15 @@
-//! Pattern: Adapter – `gix` behind [`Delivery`]: a shallow clone of a source, then its catalog file and proof files.
+//! Pattern: Adapter – `gix` behind [`Delivery`]: a shallow clone of a source, then its catalog file; the clone answers for the proofs.
 
 use std::collections::BTreeMap;
-use std::io::{ErrorKind, Read};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use fs_kernel_catalogs::Source;
+use fs_kernel_catalogs::{FileName, Source};
 
 use crate::address::{Address, AddressPolicy};
 use crate::clone::with_clone;
+use crate::clone_proofs::{CloneProofs, read_plain};
 use crate::delivery::{Delivered, Delivery};
 
 /// Delivery from Git sources, with the clones kept below `<root>/sources/`.
@@ -17,7 +17,6 @@ use crate::delivery::{Delivered, Delivery};
 pub struct GitDelivery {
     root: PathBuf,
     catalogs: BTreeMap<String, String>,
-    proofs: BTreeMap<String, String>,
     policy: AddressPolicy,
 }
 
@@ -28,7 +27,6 @@ impl GitDelivery {
         Self {
             root: root.to_owned(),
             catalogs: BTreeMap::new(),
-            proofs: BTreeMap::new(),
             policy: AddressPolicy::default(),
         }
     }
@@ -47,33 +45,6 @@ impl GitDelivery {
             .insert(format.to_owned(), file_name.to_owned());
         self
     }
-
-    /// The file beside the catalog that the trust object `trust_key` reads (`catalog.xml.asc`).
-    #[must_use]
-    pub fn with_proof(mut self, trust_key: &str, file_name: &str) -> Self {
-        self.proofs
-            .insert(trust_key.to_owned(), file_name.to_owned());
-        self
-    }
-}
-
-/// A regular file of the clone (never a link out of it), at most `max_bytes + 1` of it; `None` when it is not there.
-fn read_plain(path: &Path, max_bytes: usize) -> Result<Option<Vec<u8>>, String> {
-    let text = |e: std::io::Error| format!("{}: {e}", path.display());
-    match std::fs::symlink_metadata(path) {
-        Ok(meta) if meta.is_file() => {}
-        Ok(_) => return Err(format!("{}: not a regular file", path.display())),
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(text(e)),
-    }
-    let limit = u64::try_from(max_bytes).map_or(u64::MAX, |m| m.saturating_add(1));
-    let mut out = Vec::new();
-    std::fs::File::open(path)
-        .map_err(text)?
-        .take(limit)
-        .read_to_end(&mut out)
-        .map_err(text)?;
-    Ok(Some(out))
 }
 
 impl Delivery for GitDelivery {
@@ -82,26 +53,29 @@ impl Delivery for GitDelivery {
         source: &Source,
         format: &str,
         max_bytes: usize,
-    ) -> Result<Delivered, String> {
+        take: &mut dyn FnMut(Delivered<'_>),
+    ) -> Result<(), String> {
         let file_name = self
             .catalogs
             .get(format)
             .ok_or_else(|| format!("no catalog file is named for the format {format}"))?;
+        let name = FileName::parse(file_name)
+            .map_err(|e| format!("{file_name}: not a file name ({e:?})"))?;
         // Checked again here: a source may not have come through the list.
         let address = self
             .policy
             .admit(&source.url)
             .map_err(|e| format!("{}: {e}", source.id.0))?;
+        // The hand-over happens inside the lock of the store: the proofs are read from the same state as the file.
         with_clone(&self.root, &address, |work| {
-            let file = read_plain(&work.join(file_name), max_bytes)?
-                .ok_or_else(|| format!("{}: no {file_name}", source.url))?;
-            let mut proofs = BTreeMap::new();
-            for (key, name) in &self.proofs {
-                if let Some(bytes) = read_plain(&work.join(name), max_bytes)? {
-                    proofs.insert(key.clone(), bytes);
-                }
-            }
-            Ok(Delivered { file, proofs })
+            let file = read_plain(work, &name, max_bytes)?
+                .ok_or_else(|| format!("{}: no {name}", source.url))?;
+            take(Delivered {
+                name: &name,
+                file,
+                proofs: &CloneProofs::new(work),
+            });
+            Ok(())
         })
     }
 }

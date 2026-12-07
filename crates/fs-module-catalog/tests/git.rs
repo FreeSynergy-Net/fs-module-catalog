@@ -3,7 +3,21 @@
 use std::fs;
 use std::process::Command;
 
+use fs_kernel_catalogs::conformance::run_proofs;
+use fs_kernel_catalogs::{FileName, ProofFault, Source};
 use fs_module_catalog::{AddressPolicy, Delivery, GitDelivery, reference_source};
+
+/// The catalog bytes a delivery hands over.
+fn file_of(
+    delivery: &GitDelivery,
+    source: &Source,
+    format: &str,
+    max: usize,
+) -> Result<Vec<u8>, String> {
+    let mut file = None;
+    delivery.deliver(source, format, max, &mut |d| file = Some(d.file))?;
+    Ok(file.expect("handed over"))
+}
 
 #[test]
 fn the_catalog_and_its_proof_are_delivered_from_a_local_git_repo() {
@@ -42,19 +56,36 @@ fn the_catalog_and_its_proof_are_delivered_from_a_local_git_repo() {
         .with_catalog("fake", "catalog.xml")
         .with_catalog("link", "link.xml")
         .with_catalog("none", "none.xml")
-        .with_proof("one", "catalog.xml.asc")
-        .with_proof("two", "absent");
-    let got = delivery.deliver(&source, "fake", 1024).unwrap();
-    assert_eq!(got.file, b"<components/>");
-    assert_eq!(got.proofs.len(), 1);
-    assert_eq!(got.proofs["one"], b"sig");
+        .with_catalog("path", "../catalog.xml");
+    let name = |text: &str| FileName::parse(text).unwrap();
+    let mut handed = false;
+    delivery
+        .deliver(&source, "fake", 1024, &mut |got| {
+            handed = true;
+            assert_eq!(got.file, b"<components/>");
+            assert_eq!(got.name.as_str(), "catalog.xml");
+            let report = run_proofs(
+                got.proofs,
+                (&name("catalog.xml.asc"), b"sig"),
+                &name("absent"),
+            );
+            assert!(report.failures.is_empty(), "{:?}", report.failures);
+            // A link of the source that points out of the clone is a fault, never the file behind it.
+            let link = got.proofs.proof(&name("link.xml"), 1024);
+            assert!(matches!(link, Err(ProofFault::Failed(_))), "{link:?}");
+        })
+        .unwrap();
+    assert!(handed);
     // Without the setting nothing is cloned, however the source came to be.
-    let err = strict.deliver(&source, "fake", 1024).unwrap_err();
+    let err = file_of(&strict, &source, "fake", 1024).unwrap_err();
     assert!(err.contains("not allowed"), "{err}");
     assert!(!tmp.path().join("strict").exists());
     // Never more than one byte over the limit, never through a link, and a missing catalog is an error.
-    assert_eq!(delivery.deliver(&source, "fake", 3).unwrap().file.len(), 4);
-    assert!(delivery.deliver(&source, "link", 1024).is_err());
-    assert!(delivery.deliver(&source, "none", 1024).is_err());
-    assert!(delivery.deliver(&source, "unnamed", 1024).is_err());
+    assert_eq!(file_of(&delivery, &source, "fake", 3).unwrap().len(), 4);
+    for format in ["link", "none", "path", "unnamed"] {
+        assert!(
+            file_of(&delivery, &source, format, 1024).is_err(),
+            "{format}"
+        );
+    }
 }

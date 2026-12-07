@@ -15,6 +15,7 @@ mod address;
 mod atomic;
 mod cache;
 mod clone;
+mod clone_proofs;
 mod delivery;
 mod file_sources;
 mod fresh;

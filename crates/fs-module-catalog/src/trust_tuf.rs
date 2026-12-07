@@ -1,6 +1,6 @@
 //! Pattern: Strategy (today a Null object that refuses) – the `SourceTrust` object `tuf`. It never vouches yet: TUF needs
-//! a set of named metadata files, and `Fetched::proof` of the contract is one blob (card INST-S3). The check itself will
-//! be `fs-lib-tuf`, once the contract can hand it those files. Until then: no root, `NoRoot`; a root, `Failed`.
+//! a chain of metadata files; the contract can hand them over now (`Fetched::proofs`), the check itself (`fs-lib-tuf`,
+//! with its kept state) is not built yet (card INST-PROOFS). Until then: no root, `NoRoot`; a root, `Failed`.
 
 use fs_kernel_catalogs::{Fetched, SourceTrust, TrustRefusal, Vouched};
 use fs_kernel_registry::Keyed;
@@ -35,7 +35,7 @@ impl SourceTrust for Tuf {
         Err(match self.root {
             None => TrustRefusal::NoRoot,
             Some(_) => TrustRefusal::Failed(
-                "tuf: the metadata files cannot be handed in yet (INST-S3); refused".to_owned(),
+                "tuf: this check is not built yet (INST-PROOFS); refused".to_owned(),
             ),
         })
     }

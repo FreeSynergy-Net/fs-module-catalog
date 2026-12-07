@@ -103,10 +103,25 @@ impl CatalogReader {
             .formats
             .get(format)
             .ok_or_else(|| ReadRefusal::NoFormat(format.to_owned()))?;
-        let delivered = self
-            .delivery
-            .deliver(source, format.key(), self.max_bytes)
+        // Nothing handed over is a refusal, never an empty catalog.
+        let mut outcome = Err(ReadRefusal::Delivery("nothing was delivered".to_owned()));
+        self.delivery
+            .deliver(source, format.key(), self.max_bytes, &mut |delivered| {
+                outcome = self.accept(source, format, &trusts, &delivered, now);
+            })
             .map_err(ReadRefusal::Delivery)?;
+        outcome
+    }
+
+    /// The flow from the delivered bytes to the remembered serial.
+    fn accept(
+        &self,
+        source: &Source,
+        format: &dyn Exchange,
+        trusts: &[&dyn SourceTrust],
+        delivered: &Delivered<'_>,
+        now: u64,
+    ) -> Result<Accepted, ReadRefusal> {
         if delivered.file.len() > self.max_bytes {
             return Err(ReadRefusal::TooLarge);
         }
@@ -119,9 +134,9 @@ impl CatalogReader {
             .map_err(ReadRefusal::Memory)?;
         let digest = measure(&delivered.file).map_err(ReadRefusal::Trust)?;
         let vouched = ask(
-            &trusts,
+            trusts,
             source,
-            &delivered,
+            delivered,
             claims,
             &digest,
             remembered.as_ref(),
@@ -170,7 +185,7 @@ impl CatalogReader {
 fn ask(
     trusts: &[&dyn SourceTrust],
     source: &Source,
-    delivered: &Delivered,
+    delivered: &Delivered<'_>,
     claims: Claims,
     digest: &Digest,
     remembered: Option<&Remembered>,
@@ -186,10 +201,8 @@ fn ask(
     trusts
         .iter()
         .map(|trust| {
-            let mut fetched = Fetched::new(source, &delivered.file, claims, now);
-            if let Some(proof) = delivered.proofs.get(trust.key()) {
-                fetched = fetched.with_proof(proof);
-            }
+            let mut fetched = Fetched::new(source, delivered.name, &delivered.file, claims, now)
+                .with_proofs(delivered.proofs);
             if let Some(seen) = &seen {
                 fetched = fetched.with_seen(seen);
             }

@@ -22,6 +22,8 @@ toml = { version = "0.9", default-features = false, features = ["parse", "displa
 url = "2"
 
 [dev-dependencies]
+# The rules every delivery runs (`run_proofs`).
+fs-kernel-catalogs = { workspace = true, features = ["conformance"] }
 tempfile = "3"
 # Test keys are generated in the tests; no real private key is used.
 pgp = { version = "0.21", default-features = false }
