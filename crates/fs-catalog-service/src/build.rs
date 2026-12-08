@@ -7,10 +7,11 @@ use std::sync::Arc;
 
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::handled::Handled;
-use fs_rpc::{Guarded, Start};
+use fs_rpc::{Guarded, NeighbourRead, NoPermits, Ports, Start};
 use fs_types::PersonRef;
 
 use crate::core::CatalogCore;
+use crate::ids::CatalogKinds;
 use crate::reading::SignedReading;
 use crate::records::Records;
 
@@ -43,6 +44,20 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<CatalogCore>>> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no owner"))?;
     let data = fs_rpc::prepare_data_dir(start.data())?;
     let parts = parts(&data, owner, start.underway()).await?;
-    let core = Handled::new(parts).map_err(|r| io::Error::other(r.detail))?;
-    Ok(Guarded::new(core, door_ports))
+    door(parts, door_ports).await
+}
+
+/// The door over `core`: what is kept is read back first, and the published kinds are offered to the neighbours a
+/// composition root links to it (`Made::readable`).
+///
+/// # Errors
+/// A source list that cannot be read, or a declaration the door does not take.
+pub async fn door(core: CatalogCore, ports: Ports) -> io::Result<Guarded<Handled<CatalogCore>>> {
+    core.shelf
+        .restore()
+        .await
+        .map_err(|r| io::Error::other(r.detail))?;
+    let core = Handled::new(core).map_err(|r| io::Error::other(r.detail))?;
+    let ports = ports.with_permits(NeighbourRead(NoPermits));
+    Ok(Guarded::new(core, ports).publishes(crate::core::published(), CatalogKinds))
 }

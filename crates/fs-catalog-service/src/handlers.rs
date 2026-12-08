@@ -13,6 +13,8 @@ use fs_kernel_service_kit::refusal::{Failure, refusal_of};
 use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 
 use crate::core::Unit;
+use crate::held::Held;
+use crate::ids::{source_of_record, source_record};
 use crate::records::refused;
 
 const ARGS: ArgRules<'static> = ArgRules {
@@ -42,14 +44,16 @@ fn source_id(text: &str) -> Result<SourceId, Refusal> {
 fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, Refusal> {
     let asked = &sent.command().what;
     let mut got = ARGS.text_args(&pairs(&asked.args), allowed).map_err(bad)?;
-    if let Some(record) = &asked.record
-        && got.insert("id".to_owned(), record.clone()).is_some()
-    {
-        return Err(Refusal::of(
-            "bad-arguments",
-            400,
-            "the source is named twice",
-        ));
+    if let Some(record) = &asked.record {
+        let id = source_of_record(record)
+            .ok_or_else(|| Refusal::of("bad-arguments", 400, "the record is no source"))?;
+        if got.insert("id".to_owned(), id.to_owned()).is_some() {
+            return Err(Refusal::of(
+                "bad-arguments",
+                400,
+                "the source is named twice",
+            ));
+        }
     }
     // No compare-and-set and no replay in this module: refused, never ignored.
     if asked.expect.is_some() || asked.step.is_some() {
@@ -64,7 +68,7 @@ fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, R
 
 fn done(id: &SourceId, word: &str) -> Applied {
     let mut applied = Applied::default();
-    applied.record.clone_from(&id.0);
+    applied.record = source_record(id);
     word.clone_into(&mut applied.text);
     applied
 }
@@ -236,12 +240,13 @@ async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
     // The floor first: entries are shown only when it is kept.
     at.shelf.records.raise(&at.by, &key, proof.seen()).await?;
     let count = accepted.entries.len();
-    at.shelf
-        .accepted
-        .write()
-        .await
-        .insert(id.clone(), accepted.entries);
-    Ok(done(&id, &count.to_string()))
+    let held = Held::of(source, accepted)
+        .ok_or_else(|| Refusal::of("internal", 500, "accepted without proof"))?;
+    at.shelf.accepted.write().await.insert(id.clone(), held);
+    // Said at once, not only when an installer is refused.
+    let large = at.shelf.offers().await?.and_then(|o| o.too_large());
+    let text = large.map_or_else(|| count.to_string(), |why| format!("{count}; {why}"));
+    Ok(done(&id, &text))
 }
 
 /// Every command of the module: the ONE place of registration.

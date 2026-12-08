@@ -20,23 +20,25 @@ path = "src/main.rs"
 
 [dependencies]
 fs-module-catalog = { path = "../fs-module-catalog" }
-fs-kernel-catalogs.workspace = true
+fs-kernel-catalogs = { workspace = true, features = ["link"] }
 fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
 fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "9bf0600d5bb2a70759edb5413981153650f07edd" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.5", registry = "freesynergy" }
-fs-kernel-rights = { version = "0.5", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.5", registry = "freesynergy" }
-fs-kernel-service-kit = { version = "0.5", registry = "freesynergy" }
+fs-rpc = { version = "0.6", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.6", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.6", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.6", registry = "freesynergy" }
 fs-person-service = { version = "0.4", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.6.0", registry = "freesynergy" }
-fs-module = { version = "0.6.0", registry = "freesynergy" }
-fs-objects = { version = "0.1", registry = "freesynergy" }
+fs-interfaces = { version = "0.6.1", registry = "freesynergy" }
+fs-module = { version = "0.6.1", registry = "freesynergy" }
+fs-objects = { version = "0.2", registry = "freesynergy" }
 fs-types = { version = "0.1.3", registry = "freesynergy" }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
 
 [dev-dependencies]
+# The rules of `Offers` and of the record kinds are run over the module.
+fs-kernel-catalogs = { workspace = true, features = ["link", "conformance"] }
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros"] }

@@ -1,5 +1,5 @@
 //! `fs-catalog-service`: the module catalog behind the module kit. Its ONE responsibility: the sources and the entries
-//! of the catalogs as forms, and the commands `source.add`, `source.enable`, `source.remove`, `source.refresh`.
+//! of the catalogs as forms, the offers of the accepted catalogs for a neighbour module, and the commands `source.add`, `source.enable`, `source.remove`, `source.refresh`.
 //!
 //! Every command is for a person only (`human_only` in `data/commands.json`, enforced by the door) and only for the
 //! owner (`OwnerOnly`). Reading a catalog is the ONE flow of `fs-module-catalog`; nothing here believes a file.
@@ -13,17 +13,22 @@
 mod build;
 mod core;
 mod handlers;
+mod held;
+mod ids;
 #[cfg(feature = "maker")]
 mod maker;
+mod offers;
 mod pages;
 mod reading;
 mod records;
+mod restore;
 mod search;
 mod start;
 mod types;
 
-pub use build::build;
+pub use build::{build, door};
 pub use core::CatalogCore;
+pub use ids::CatalogKinds;
 #[cfg(feature = "maker")]
 pub use maker::{CatalogMaker, maker};
 pub use reading::{Reading, SignedReading};

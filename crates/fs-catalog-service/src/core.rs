@@ -14,17 +14,19 @@ use fs_interfaces::module::{
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_interfaces::object::{ConditionMaker, Handlers, Registry};
-use fs_kernel_catalogs::{Entry, SourceId};
-use fs_kernel_rights::OwnerOnly;
+use fs_kernel_catalogs::SourceId;
+use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
 use fs_module::{CommandKind, declaration, read_commands};
 use fs_rpc::Underway;
 use fs_rpc::handled::Parts;
-use fs_types::{PersonRef, Utc};
+use fs_types::{CheckedName, KindName, PersonRef, Utc};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::handlers::handlers;
+use crate::held::Held;
+use crate::ids::CatalogKinds;
 use crate::pages::Drawn;
 use crate::reading::Reading;
 use crate::records::Records;
@@ -32,14 +34,29 @@ use crate::records::Records;
 /// The declaration file of the module.
 pub(crate) const COMMANDS: &str = include_str!("../data/commands.json");
 
+/// The kinds a neighbour module may read: what `data/commands.json` marks `published`.
+///
+/// # Panics
+/// Only if the compiled-in declaration is broken, which a test holds.
+pub(crate) fn published() -> KindSet {
+    let file: serde_json::Value =
+        serde_json::from_str(COMMANDS).expect("the embedded commands.json reads");
+    let kinds = file["kinds"].as_array().into_iter().flatten();
+    KindSet::of(
+        kinds
+            .filter(|k| k["published"] == true)
+            .filter_map(|k| KindName::parse(k["kind"].as_str()?).ok()),
+    )
+}
+
 /// What the commands and the pages share.
 pub(crate) struct Shelf {
     pub(crate) records: Records,
     pub(crate) reading: Arc<dyn Reading>,
     /// One change of sources or floors at a time.
     pub(crate) writing: Mutex<()>,
-    /// The entries accepted per source since the start.
-    pub(crate) accepted: RwLock<BTreeMap<SourceId, Vec<Box<dyn Entry>>>>,
+    /// The catalog accepted per source: since the start, or read back from what is kept.
+    pub(crate) accepted: RwLock<BTreeMap<SourceId, Held>>,
 }
 
 /// What one command works on.
@@ -53,7 +70,7 @@ pub struct Unit {
 /// The module catalog.
 pub struct CatalogCore {
     pub(crate) shelf: Arc<Shelf>,
-    rules: OwnerOnly,
+    rules: PublishedRead<CatalogKinds, OwnerOnly>,
     declared: Declaration,
     commands: Handlers<Unit>,
     search: Registry<dyn ConditionMaker>,
@@ -82,7 +99,7 @@ impl CatalogCore {
                 writing: Mutex::new(()),
                 accepted: RwLock::default(),
             }),
-            rules: OwnerOnly::new(owner),
+            rules: PublishedRead::new(published(), CatalogKinds, OwnerOnly::new(owner)),
             declared: declaration(&commands).expect("the embedded commands.json is complete"),
             commands: handlers(),
             search: crate::search::makers(),

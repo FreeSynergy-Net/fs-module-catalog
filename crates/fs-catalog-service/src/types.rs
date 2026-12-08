@@ -2,6 +2,7 @@
 //!
 //! Pattern: Registry (`TypeRegistry`), written to `data/types.bin` by its own `catalog_file`.
 
+use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
 use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
 fn described(name: &str, standard: &str, fields: &[(&str, BasicType)]) -> TypeDescription {
@@ -17,7 +18,45 @@ fn described(name: &str, standard: &str, fields: &[(&str, BasicType)]) -> TypeDe
     )
 }
 
-/// The types `CatalogSource` and `CatalogEntry`.
+/// The name of a field of a type for a channel of the form: a type takes no `-` there, its label keeps it.
+fn field_name(channel: &str) -> String {
+    let mut words = channel.split('-');
+    let mut name = words.next().unwrap_or_default().to_owned();
+    for word in words {
+        let mut letters = word.chars();
+        name.extend(letters.next().map(|c| c.to_ascii_uppercase()));
+        name.push_str(letters.as_str());
+    }
+    name
+}
+
+/// One record of an offer: its fields are the contract's channels, so they are named once.
+fn offer() -> TypeDescription {
+    let numbers = [
+        OfferField::SERIAL,
+        OfferField::SIZE,
+        OfferField::INSTALLED_SIZE,
+    ];
+    OfferField::ALL.iter().fold(
+        TypeDescription::new(OFFER_KIND, "catalog", "AppStream", "catalog"),
+        |described, &field| {
+            let basic = if field == OfferField::PARENT {
+                BasicType::Reference
+            } else if numbers.contains(&field) {
+                BasicType::Integer
+            } else {
+                BasicType::Text
+            };
+            described.field(
+                FieldDescription::new(&field_name(field.as_str()), basic)
+                    .label(&format!("catalog.{}", field.as_str()))
+                    .read_only(),
+            )
+        },
+    )
+}
+
+/// The types `CatalogSource`, `CatalogEntry` and `SoftwareOffer`.
 ///
 /// # Panics
 /// Never: the names are constants and different.
@@ -40,8 +79,9 @@ pub fn type_registry() -> TypeRegistry {
                 ("source", BasicType::Text),
             ],
         ),
+        offer(),
     ] {
-        all.add(one).expect("two different types");
+        all.add(one).expect("different types");
     }
     all
 }

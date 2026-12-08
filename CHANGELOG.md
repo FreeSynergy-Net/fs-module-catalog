@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Offers for an installer module (CO-4): kind `SoftwareOffer` (published), form `offer@1.0.0` from accepted catalogs only; the kept clone is read back at start. BREAK: the record ids of sources and entries now start with `source:` and `entry:`.
+
 - A clone has limits (`CloneLimits`: 2 minutes, 64 MiB on the disk). `source.refresh` refuses a switched-off source (422).
 - New crate `fs-catalog-service` (PK-6): the module catalog on the module kit. Forms `rows` (scope `source` or `entry`, search `catalog.search`) and `single-record`; commands `source.add`, `source.enable`, `source.remove`, `source.refresh`, all for a person only; sources and rollback floors as ActivityStreams 2 objects; `build(start)` and `maker()`. Not yet: import of the old `sources.toml`/`serials.toml`.
 - The rules of the source list are `SourceList` (used by `FileSources` too); `AddressKey` and `HeldFloor` hand a floor from another storage to a read.

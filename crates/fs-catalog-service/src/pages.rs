@@ -1,4 +1,5 @@
-//! The records the module draws: the sources and the entries as `rows`, one entry as `single-record`.
+//! The records the module draws: the sources and the entries as `rows`, one entry as `single-record`, the offers as
+//! `offer` (`offers.rs`).
 //!
 //! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the module as `RecordView`).
 //! Which list `rows` shows is its scope: `source`, or `entry` (also the empty scope).
@@ -7,11 +8,14 @@
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Reply;
+use fs_kernel_catalogs::software::OFFER_FORM;
 use fs_kernel_catalogs::{Entry, SourceId};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_module_catalog::SourceRepository;
 
 use crate::core::Shelf;
+use crate::ids::{entry_record, source_record};
+use crate::offers::OfferTree;
 
 /// The most records of one page.
 const PAGE: usize = 200;
@@ -31,9 +35,8 @@ fn view(id: String, values: Vec<Value>) -> RecordView {
 }
 
 fn entry_view(source: &SourceId, entry: &dyn Entry) -> RecordView {
-    // A source id has no `/`, so the record id names exactly one entry of one source.
     view(
-        format!("{}/{}", source.0, entry.id().0),
+        entry_record(source, &entry.id()),
         vec![
             Value::new("label", &entry.title()),
             Value::new("summary", &entry.summary()),
@@ -54,7 +57,7 @@ async fn sources(shelf: &Shelf) -> Result<Vec<RecordView>, Refusal> {
                 Value::new("state", if s.enabled { "enabled" } else { "disabled" }),
                 Value::new("reference", if s.reference { "true" } else { "false" }),
             ];
-            view(s.id.0, values)
+            view(source_record(&s.id), values)
         })
         .collect())
 }
@@ -63,7 +66,10 @@ async fn entries(shelf: &Shelf) -> Vec<RecordView> {
     let accepted = shelf.accepted.read().await;
     accepted
         .iter()
-        .flat_map(|(source, list)| list.iter().map(move |e| entry_view(source, e.as_ref())))
+        .flat_map(|(source, held)| {
+            let list = held.entries().iter();
+            list.map(move |e| entry_view(source, e.as_ref()))
+        })
         .collect()
 }
 
@@ -132,7 +138,8 @@ impl Drawn for One {
 
 /// The forms of the module: the ONE place of registration.
 pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
-    let all: [(&str, Box<dyn Drawn>); 2] = [
+    let all: [(&str, Box<dyn Drawn>); 3] = [
+        (OFFER_FORM, Box::new(OfferTree)),
         (ROWS, Box::new(Rows)),
         ("single-record@1.2.0", Box::new(One)),
     ];

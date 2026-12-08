@@ -12,8 +12,14 @@ rust-version = "1.89"
 
 # The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
 [workspace.dependencies]
-fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "14ae29a3144658180699abf878027841d6f5639a" }
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "14ae29a3144658180699abf878027841d6f5639a" }
-fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "14ae29a3144658180699abf878027841d6f5639a", features = ["measure"] }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
 fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "4c42fc597c49c2316968ae998934ef881e073e8c" }
+
+# One copy of the contract: the catalog contract of that revision reaches `fs-interfaces` by path, so the registry's
+# name is pointed at the same revision. NOT FOR A TAG (card: fs-catalog-appstream and fs-signing-openpgp pin the same
+# revision first, then the registry's 0.6.1 serves all).
+[patch.freesynergy]
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }

@@ -37,7 +37,7 @@ pub use delivery::{Delivered, Delivery};
 pub use file_sources::FileSources;
 pub use floor::{AddressKey, HeldFloor};
 pub use fs_signing_openpgp::{KeyError, OPENPGP_CATALOG, OpenPgpCatalog, TrustedKeys};
-pub use git::{GitDelivery, clone_catalog};
+pub use git::{GitDelivery, KeptDelivery, clone_catalog};
 pub use limits::{Bytes, CloneLimits};
 pub use list::SourceList;
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};

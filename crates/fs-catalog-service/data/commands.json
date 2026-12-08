@@ -118,6 +118,13 @@
   "contract": "catalog",
   "contract_version": "0.1.0",
   "form_source_level": 2,
+  "kinds": [
+    {
+      "kind": "SoftwareOffer",
+      "object": "SoftwareOffer",
+      "published": true
+    }
+  ],
   "module": "catalog",
   "scope": "own-contract",
   "version": "0.1.0"

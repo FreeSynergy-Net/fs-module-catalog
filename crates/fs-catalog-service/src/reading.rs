@@ -5,14 +5,17 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_catalog_appstream::AppStreamCollection;
+use fs_kernel_catalogs::software::OrderKey;
 use fs_kernel_catalogs::{Exchange, Source};
 use fs_kernel_registry::{Keyed, Registry};
 use fs_module_catalog::{
-    Accepted, CatalogReader, GitDelivery, HeldFloor, TrustedKeys, standard_trust,
+    Accepted, CatalogReader, Delivery, GitDelivery, HeldFloor, TrustedKeys, standard_trust,
 };
 
 /// The name of the catalog file in a source.
 const CATALOG_FILE: &str = "catalog.xml";
+/// The name of the version order of an `AppStream` catalog.
+const APPSTREAM: &str = "appstream";
 
 /// Pattern: Strategy – reads one source over its floor. Blocking: the service calls it on a thread of its own.
 pub trait Reading: Send + Sync {
@@ -21,6 +24,19 @@ pub trait Reading: Send + Sync {
     /// # Errors
     /// Text: why nothing was accepted.
     fn read(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String>;
+
+    /// The same flow over what the last read left on this machine; nothing is fetched. The default keeps nothing.
+    ///
+    /// # Errors
+    /// Text: why nothing was accepted.
+    fn kept(&self, _source: &Source, _floor: HeldFloor) -> Result<Accepted, String> {
+        Err("nothing is kept".to_owned())
+    }
+
+    /// The version order of the catalogs this reads.
+    fn order(&self) -> OrderKey {
+        OrderKey::new(APPSTREAM).expect("a constant plain name")
+    }
 }
 
 /// The real reading: Git, the built-in keys, TUF as soon as a root lies in the data folder, `https` only.
@@ -44,8 +60,14 @@ impl SignedReading {
     }
 }
 
-impl Reading for SignedReading {
-    fn read(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
+impl SignedReading {
+    /// The one flow, over the delivery `made` from the Git delivery of this data folder.
+    fn over(
+        &self,
+        source: &Source,
+        floor: HeldFloor,
+        made: impl FnOnce(GitDelivery) -> Box<dyn Delivery>,
+    ) -> Result<Accepted, String> {
         let trust = standard_trust(TrustedKeys::builtin(), self.tuf_root()?)
             .map_err(|e| format!("{e:?}"))?;
         let format = AppStreamCollection::new();
@@ -54,14 +76,24 @@ impl Reading for SignedReading {
         formats
             .register(Box::new(format))
             .map_err(|e| format!("{e:?}"))?;
-        let delivery = GitDelivery::new(&self.data).with_catalog(&key, CATALOG_FILE);
+        let delivery = made(GitDelivery::new(&self.data).with_catalog(&key, CATALOG_FILE));
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| e.to_string())?
             .as_secs();
-        CatalogReader::new(trust.objects, formats, Box::new(delivery), Box::new(floor))
+        CatalogReader::new(trust.objects, formats, delivery, Box::new(floor))
             .demanding(&trust.demand)
             .read(source, &key, now)
             .map_err(|e| format!("{e:?}"))
+    }
+}
+
+impl Reading for SignedReading {
+    fn read(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
+        self.over(source, floor, |git| Box::new(git))
+    }
+
+    fn kept(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
+        self.over(source, floor, |git| Box::new(git.kept()))
     }
 }

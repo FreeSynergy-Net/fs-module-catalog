@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 use fs_kernel_catalogs::{FileName, Source};
 
 use crate::address::{Address, AddressPolicy};
-use crate::clone::{ORPHAN_AFTER, with_clone_using};
+use crate::clone::{ORPHAN_AFTER, with_clone_using, with_kept};
 use crate::clone_proofs::{CloneProofs, read_plain};
 use crate::delivery::{Delivered, Delivery};
 use crate::limits::CloneLimits;
@@ -57,14 +57,15 @@ impl GitDelivery {
     }
 }
 
-impl Delivery for GitDelivery {
-    fn deliver(
-        &self,
-        source: &Source,
-        format: &str,
-        max_bytes: usize,
-        take: &mut dyn FnMut(Delivered<'_>),
-    ) -> Result<(), String> {
+impl GitDelivery {
+    /// The delivery of what the last clone of a source left on this machine: the same files, no network.
+    #[must_use]
+    pub fn kept(self) -> KeptDelivery {
+        KeptDelivery(self)
+    }
+
+    /// The name of the catalog file of `format` and the address of `source`.
+    fn asked(&self, source: &Source, format: &str) -> Result<(FileName, Address), String> {
         let file_name = self
             .catalogs
             .get(format)
@@ -76,18 +77,62 @@ impl Delivery for GitDelivery {
             .policy
             .admit(&source.url)
             .map_err(|e| format!("{}: {e}", source.id.0))?;
+        Ok((name, address))
+    }
+}
+
+/// Hands the catalog file of the clone `work` to `take`.
+fn hand_over(
+    work: &Path,
+    source: &Source,
+    name: &FileName,
+    max_bytes: usize,
+    take: &mut dyn FnMut(Delivered<'_>),
+) -> Result<(), String> {
+    let file =
+        read_plain(work, name, max_bytes)?.ok_or_else(|| format!("{}: no {name}", source.url))?;
+    take(Delivered {
+        name,
+        file,
+        proofs: &CloneProofs::new(work),
+    });
+    Ok(())
+}
+
+impl Delivery for GitDelivery {
+    fn deliver(
+        &self,
+        source: &Source,
+        format: &str,
+        max_bytes: usize,
+        take: &mut dyn FnMut(Delivered<'_>),
+    ) -> Result<(), String> {
+        let (name, address) = self.asked(source, format)?;
         // The hand-over happens inside the lock of the store: the proofs are read from the same state as the file.
         let limits = self.limits;
         let clone = move |address: &Address, dest: &Path| clone_within(address, dest, limits);
         with_clone_using(&self.root, &address, &clone, true, ORPHAN_AFTER, |work| {
-            let file = read_plain(work, &name, max_bytes)?
-                .ok_or_else(|| format!("{}: no {name}", source.url))?;
-            take(Delivered {
-                name: &name,
-                file,
-                proofs: &CloneProofs::new(work),
-            });
-            Ok(())
+            hand_over(work, source, &name, max_bytes, take)
+        })
+    }
+}
+
+/// Pattern: Strategy – the kept clone of a source behind [`Delivery`]; made by [`GitDelivery::kept`]. Nothing of it is
+/// believed more than what comes over the network: the same reader checks it.
+#[derive(Debug, Clone)]
+pub struct KeptDelivery(GitDelivery);
+
+impl Delivery for KeptDelivery {
+    fn deliver(
+        &self,
+        source: &Source,
+        format: &str,
+        max_bytes: usize,
+        take: &mut dyn FnMut(Delivered<'_>),
+    ) -> Result<(), String> {
+        let (name, address) = self.0.asked(source, format)?;
+        with_kept(&self.0.root, &address, |work| {
+            hand_over(work, source, &name, max_bytes, take)
         })
     }
 }

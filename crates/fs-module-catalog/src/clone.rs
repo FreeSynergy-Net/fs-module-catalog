@@ -88,6 +88,24 @@ pub(crate) fn with_clone_using<T>(
     read(&target)
 }
 
+/// Runs `read` on the folder the last whole clone of `address` left, inside the lock of the store. Nothing is fetched.
+///
+/// # Errors
+/// Text: nothing is kept for this address, or what `read` said.
+pub(crate) fn with_kept<T>(
+    root: &Path,
+    address: &Address,
+    read: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
+    let sources = root.join("sources");
+    let kept = place_of(&sources, address.location());
+    if !kept.is_dir() {
+        return Err("nothing is kept for this source".to_owned());
+    }
+    let _held = ReadLock::take(&sources).map_err(|e| format!("source lock: {e}"))?;
+    read(&kept)
+}
+
 /// The folder that holds the last clone of `url`.
 fn place_of(sources: &Path, url: &str) -> PathBuf {
     let hash = Digest::of(url.as_bytes());

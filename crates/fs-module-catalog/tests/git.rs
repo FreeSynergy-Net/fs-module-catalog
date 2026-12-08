@@ -57,6 +57,9 @@ fn the_catalog_and_its_proof_are_delivered_from_a_local_git_repo() {
         .with_catalog("link", "link.xml")
         .with_catalog("none", "none.xml")
         .with_catalog("path", "../catalog.xml");
+    // Nothing is kept before the first read.
+    let kept = delivery.clone().kept();
+    assert!(kept.deliver(&source, "fake", 1024, &mut |_| {}).is_err());
     let name = |text: &str| FileName::parse(text).unwrap();
     let mut handed = false;
     delivery
@@ -88,4 +91,10 @@ fn the_catalog_and_its_proof_are_delivered_from_a_local_git_repo() {
             "{format}"
         );
     }
+    // The kept clone answers without the origin.
+    fs::remove_dir_all(&src).unwrap();
+    let mut file = None;
+    kept.deliver(&source, "fake", 1024, &mut |d| file = Some(d.file))
+        .unwrap();
+    assert_eq!(file.as_deref(), Some(&b"<components/>"[..]));
 }
