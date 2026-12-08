@@ -8,9 +8,10 @@ use std::sync::atomic::AtomicBool;
 use fs_kernel_catalogs::{FileName, Source};
 
 use crate::address::{Address, AddressPolicy};
-use crate::clone::with_clone;
+use crate::clone::{ORPHAN_AFTER, with_clone_using};
 use crate::clone_proofs::{CloneProofs, read_plain};
 use crate::delivery::{Delivered, Delivery};
+use crate::limits::CloneLimits;
 
 /// Delivery from Git sources, with the clones kept below `<root>/sources/`.
 #[derive(Debug, Clone)]
@@ -18,6 +19,7 @@ pub struct GitDelivery {
     root: PathBuf,
     catalogs: BTreeMap<String, String>,
     policy: AddressPolicy,
+    limits: CloneLimits,
 }
 
 impl GitDelivery {
@@ -28,6 +30,7 @@ impl GitDelivery {
             root: root.to_owned(),
             catalogs: BTreeMap::new(),
             policy: AddressPolicy::default(),
+            limits: CloneLimits::default(),
         }
     }
 
@@ -35,6 +38,13 @@ impl GitDelivery {
     #[must_use]
     pub fn with_policy(mut self, policy: AddressPolicy) -> Self {
         self.policy = policy;
+        self
+    }
+
+    /// With other limits for a clone.
+    #[must_use]
+    pub fn with_limits(mut self, limits: CloneLimits) -> Self {
+        self.limits = limits;
         self
     }
 
@@ -67,7 +77,9 @@ impl Delivery for GitDelivery {
             .admit(&source.url)
             .map_err(|e| format!("{}: {e}", source.id.0))?;
         // The hand-over happens inside the lock of the store: the proofs are read from the same state as the file.
-        with_clone(&self.root, &address, |work| {
+        let limits = self.limits;
+        let clone = move |address: &Address, dest: &Path| clone_within(address, dest, limits);
+        with_clone_using(&self.root, &address, &clone, true, ORPHAN_AFTER, |work| {
             let file = read_plain(work, &name, max_bytes)?
                 .ok_or_else(|| format!("{}: no {name}", source.url))?;
             take(Delivered {
@@ -84,11 +96,21 @@ impl Delivery for GitDelivery {
 ///
 /// The Git settings of this machine may rewrite an address (`url.<base>.insteadOf`); a rewrite to another scheme is refused.
 ///
+/// The clone is held to the default [`CloneLimits`].
+///
 /// # Errors
 /// Text describing the failure.
 pub fn clone_catalog(address: &Address, dest: &Path) -> Result<(), String> {
+    clone_within(address, dest, CloneLimits::default())
+}
+
+fn clone_within(address: &Address, dest: &Path, limits: CloneLimits) -> Result<(), String> {
+    let (from, into) = (address.clone(), dest.to_owned());
+    limits.hold(dest, move |stop| fetch(&from, &into, stop))
+}
+
+fn fetch(address: &Address, dest: &Path, stop: &AtomicBool) -> Result<(), String> {
     let scheme = address.scheme().to_owned();
-    let stop = AtomicBool::new(false);
     let mut prep = gix::prepare_clone(address.location(), dest).map_err(|e| e.to_string())?;
     prep = prep.with_shallow(gix::remote::fetch::Shallow::DepthAtRemote(NonZeroU32::MIN));
     prep = prep.configure_remote(move |remote| {
@@ -100,10 +122,10 @@ pub fn clone_catalog(address: &Address, dest: &Path) -> Result<(), String> {
         }
     });
     let (mut checkout, _) = prep
-        .fetch_then_checkout(gix::progress::Discard, &stop)
+        .fetch_then_checkout(gix::progress::Discard, stop)
         .map_err(|e| with_causes(&e))?;
     checkout
-        .main_worktree(gix::progress::Discard, &stop)
+        .main_worktree(gix::progress::Discard, stop)
         .map_err(|e| e.to_string())?;
     Ok(())
 }

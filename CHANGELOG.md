@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- A clone has limits (`CloneLimits`: 2 minutes, 64 MiB on the disk). `source.refresh` refuses a switched-off source (422).
 - New crate `fs-catalog-service` (PK-6): the module catalog on the module kit. Forms `rows` (scope `source` or `entry`, search `catalog.search`) and `single-record`; commands `source.add`, `source.enable`, `source.remove`, `source.refresh`, all for a person only; sources and rollback floors as ActivityStreams 2 objects; `build(start)` and `maker()`. Not yet: import of the old `sources.toml`/`serials.toml`.
 - The rules of the source list are `SourceList` (used by `FileSources` too); `AddressKey` and `HeldFloor` hand a floor from another storage to a read.
 - Contract: fs-kernel-interfaces 14ae29a3 (0.6.0), fs-signing-openpgp 4c42fc59. Pins only, no code change.
@@ -16,6 +17,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Ein clone hat Grenzen (`CloneLimits`: 2 Minuten, 64 MiB auf der Platte). `source.refresh` lehnt eine ausgeschaltete Quelle ab (422).
 - Neues crate `fs-catalog-service` (PK-6): das module catalog auf dem module kit. Formen `rows` (scope `source` oder `entry`, Suche `catalog.search`) und `single-record`; Befehle `source.add`, `source.enable`, `source.remove`, `source.refresh`, alle nur für eine Person; Quellen und Rollback-Grenzen als ActivityStreams-2-Objekte; `build(start)` und `maker()`. Noch nicht: Import der alten `sources.toml`/`serials.toml`.
 - Die Regeln der Quellenliste sind `SourceList` (auch von `FileSources` benutzt); `AddressKey` und `HeldFloor` geben einem Lesevorgang die Grenze aus einer anderen Ablage.
 - Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0), fs-signing-openpgp 4c42fc59. Nur die Pins, kein Code geaendert.

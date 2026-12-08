@@ -208,6 +208,9 @@ async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
     let (source, key, floor) = {
         let _one = at.shelf.writing.lock().await;
         let source = current(&at, &id).await?;
+        if !source.enabled {
+            return Err(Refusal::of("rejected", 422, "the source is switched off"));
+        }
         let key = AddressKey::of(&source.url);
         let floor = HeldFloor::new(key.clone(), at.shelf.records.floor(&key).await?);
         (source, key, floor)
