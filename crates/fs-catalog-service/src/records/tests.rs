@@ -1,4 +1,6 @@
 //! What the commands keep: the records survive a new load, a floor outlives its source and never moves back.
+//!
+//! Pattern: Round-trip test over the real store.
 
 use std::sync::Arc;
 

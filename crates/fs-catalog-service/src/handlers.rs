@@ -10,13 +10,13 @@ use fs_interfaces::object::{Handler, Handlers, Keyed, Reply, Stamped};
 use fs_kernel_catalogs::{Source, SourceId};
 use fs_kernel_service_kit::args::{ArgRules, pairs, take};
 use fs_kernel_service_kit::refusal::{Failure, refusal_of};
-use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
+use fs_module_catalog::SourceRepository;
 
 use crate::core::Unit;
-use crate::held::Held;
 use crate::ids::{source_of_record, source_record};
 use crate::once::Once;
 use crate::records::refused;
+use crate::refresh::fetch_and_keep;
 
 const ARGS: ArgRules<'static> = ArgRules {
     refused: &[],
@@ -63,7 +63,7 @@ fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, R
     Ok(got)
 }
 
-fn done(id: &SourceId, word: &str) -> Applied {
+pub(crate) fn done(id: &SourceId, word: &str) -> Applied {
     let mut applied = Applied::default();
     applied.record = source_record(id);
     word.clone_into(&mut applied.text);
@@ -88,7 +88,7 @@ struct Enable;
 /// `source.remove`: take a source away (never the reference source).
 struct Remove;
 /// `source.refresh`: read the catalog of a source again.
-struct Refresh;
+pub(crate) struct Refresh;
 
 /// Pattern: Command - one command on the sources, and where it is offered. An offer is a hint for the menus, never a
 /// right: the door asks the rules again for every call.
@@ -230,57 +230,6 @@ impl Handler<Unit> for Refresh {
             to_end(unit, fetch_and_keep(at, id)).await
         })
     }
-}
-
-/// The source `id` as the list holds it now.
-async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
-    let list = at.shelf.records.list().await?.list();
-    list.into_iter()
-        .find(|s| &s.id == id)
-        .ok_or_else(|| Refusal::of("unknown-record", 404, "no such source"))
-}
-
-/// Fetch without the write lock (a slow or hostile server must not keep the person from switching it off), then keep
-/// the result only if the source is still the same one and the floor of NOW lets the file pass.
-async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
-    let (source, key, floor) = {
-        let _one = at.shelf.writing.lock().await;
-        let source = current(&at, &id).await?;
-        if !Refresh.offered_on(&source) {
-            return Err(Refusal::of("rejected", 422, "the source is switched off"));
-        }
-        let key = AddressKey::of(&source.url);
-        let floor = HeldFloor::new(key.clone(), at.shelf.records.floor(&key).await?);
-        (source, key, floor)
-    };
-    let reading = at.shelf.reading.clone();
-    let asked = source.clone();
-    // Network and Git block: never on the module's thread.
-    let accepted = tokio::task::spawn_blocking(move || reading.read(&asked, floor))
-        .await
-        .map_err(|e| Refusal::of("internal", 500, &e.to_string()))?
-        .map_err(|why| Refusal::of("rejected", 422, &why))?;
-    let proof = accepted
-        .vouched
-        .first()
-        .ok_or_else(|| Refusal::of("internal", 500, "accepted without proof"))?;
-    let _one = at.shelf.writing.lock().await;
-    if current(&at, &id).await? != source {
-        return Err(Refusal::of("conflict", 409, "the source changed meanwhile"));
-    }
-    HeldFloor::new(key.clone(), at.shelf.records.floor(&key).await?)
-        .remember(&source.url, proof.seen())
-        .map_err(|_| Refusal::of("conflict", 409, "a newer catalog was read meanwhile"))?;
-    // The floor first: entries are shown only when it is kept.
-    at.shelf.records.raise(&at.by, &key, proof.seen()).await?;
-    let count = accepted.entries.len();
-    let held = Held::of(source, accepted)
-        .ok_or_else(|| Refusal::of("internal", 500, "accepted without proof"))?;
-    at.shelf.accepted.write().await.insert(id.clone(), held);
-    // Said at once, not only when an installer is refused.
-    let large = at.shelf.offers().await?.and_then(|o| o.too_large());
-    let text = large.map_or_else(|| count.to_string(), |why| format!("{count}; {why}"));
-    Ok(done(&id, &text))
 }
 
 /// Every command of the module: the ONE place of registration.

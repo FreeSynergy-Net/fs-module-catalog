@@ -9,7 +9,10 @@
 //! Records keep the order of the mapper (releases newest first); nothing here sorts. Nothing is listed as hidden: a
 //! channel without a value is simply not there.
 
+#![allow(clippy::similar_names)] // `self` and `shelf`
+
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::time::SystemTime;
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
@@ -121,17 +124,13 @@ impl Shelved {
             let Some((held, from)) = held.and_then(|h| Some((h, h.vouches_for(source, now)?)))
             else {
                 every_one_before = false;
-                state.push_str(&format!("{}\n", source.id.0));
+                let _ = writeln!(state, "{}", source.id.0);
                 continue;
             };
             read = true;
             let file = from.accepted();
-            state.push_str(&format!(
-                "{} {} {}\n",
-                source.id.0,
-                file.serial,
-                file.digest.as_str()
-            ));
+            let (id, digest) = (&source.id.0, file.digest.as_str());
+            let _ = writeln!(state, "{id} {} {digest}", file.serial);
             for (package, offer) in by_package(held) {
                 let first = every_one_before && chosen.insert(package.as_str().to_owned());
                 let Some(offer) = offer else { continue };
