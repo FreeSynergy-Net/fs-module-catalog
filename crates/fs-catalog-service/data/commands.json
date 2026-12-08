@@ -1,0 +1,124 @@
+{
+  "commands": [
+    {
+      "access": "write",
+      "activity": "Create",
+      "call": "FormSource.invoke",
+      "capability": "source.add",
+      "help": {
+        "text": {
+          "de": "Fuegt eine Katalogquelle hinzu (nur https). Nur eine Person.",
+          "en": "Add a catalog source (https only). A person only."
+        },
+        "topic": "catalog-source-add"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.source-add",
+      "object": "CatalogSource",
+      "params": [
+        {
+          "label": "catalog.param.id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "catalog.param.url",
+          "order": 2,
+          "path": "url",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "source.enable",
+      "help": {
+        "text": {
+          "de": "Schaltet eine Quelle ein oder aus (enabled=true oder false). Nur eine Person.",
+          "en": "Switch a source on or off (enabled=true or false). A person only."
+        },
+        "topic": "catalog-source-enable"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.source-enable",
+      "object": "CatalogSource",
+      "params": [
+        {
+          "label": "catalog.param.id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "catalog.param.enabled",
+          "order": 2,
+          "path": "enabled",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "delete",
+      "activity": "Delete",
+      "call": "FormSource.invoke",
+      "capability": "source.remove",
+      "help": {
+        "text": {
+          "de": "Entfernt eine Quelle; die Referenzquelle nie. Nur eine Person.",
+          "en": "Remove a source; never the reference source. A person only."
+        },
+        "topic": "catalog-source-remove"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.source-remove",
+      "object": "CatalogSource",
+      "params": [
+        {
+          "label": "catalog.param.id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "source.refresh",
+      "help": {
+        "text": {
+          "de": "Liest den signierten Katalog einer Quelle neu. Nur eine Person.",
+          "en": "Read the signed catalog of a source again. A person only."
+        },
+        "topic": "catalog-source-refresh"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.source-refresh",
+      "object": "CatalogSource",
+      "params": [
+        {
+          "label": "catalog.param.id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "contract": "catalog",
+  "contract_version": "0.1.0",
+  "form_source_level": 2,
+  "module": "catalog",
+  "scope": "own-contract",
+  "version": "0.1.0"
+}

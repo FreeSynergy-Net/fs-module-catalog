@@ -1,0 +1,40 @@
+[
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "CatalogEntry",
+    "map": {
+      "items": "CatalogEntry",
+      "label": "label",
+      "columns": [
+        "summary",
+        "version",
+        "source"
+      ]
+    },
+    "fields": {
+      "label": "text",
+      "summary": "text",
+      "version": "text",
+      "source": "text"
+    },
+    "filters": [
+      "catalog.search"
+    ]
+  },
+  {
+    "name": "single-record",
+    "version": "1.2.0",
+    "type": "CatalogEntry",
+    "map": {
+      "records": "CatalogEntry",
+      "label": "label"
+    },
+    "fields": {
+      "label": "text",
+      "summary": "text",
+      "version": "text",
+      "source": "text"
+    }
+  }
+]

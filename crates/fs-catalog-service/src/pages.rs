@@ -1,0 +1,145 @@
+//! The records the module draws: the sources and the entries as `rows`, one entry as `single-record`.
+//!
+//! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the module as `RecordView`).
+//! Which list `rows` shows is its scope: `source`, or `entry` (also the empty scope).
+
+#![allow(clippy::similar_names)] // `self` and `shelf`
+
+use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::object::Reply;
+use fs_kernel_catalogs::{Entry, SourceId};
+use fs_kernel_service_kit::forms::{FormKey, FormTable};
+use fs_module_catalog::SourceRepository;
+
+use crate::core::Shelf;
+
+/// The most records of one page.
+const PAGE: usize = 200;
+
+const ROWS: &str = "rows@1.0.0";
+
+/// Whether `form` is the one that can be searched.
+pub(crate) fn is_rows(form: &str) -> bool {
+    FormKey::parse(form) == FormKey::parse(ROWS)
+}
+
+fn view(id: String, values: Vec<Value>) -> RecordView {
+    let mut view = RecordView::default();
+    view.id = id;
+    view.values = values;
+    view
+}
+
+fn entry_view(source: &SourceId, entry: &dyn Entry) -> RecordView {
+    // A source id has no `/`, so the record id names exactly one entry of one source.
+    view(
+        format!("{}/{}", source.0, entry.id().0),
+        vec![
+            Value::new("label", &entry.title()),
+            Value::new("summary", &entry.summary()),
+            Value::new("version", &entry.revision()),
+            Value::new("source", &source.0),
+        ],
+    )
+}
+
+async fn sources(shelf: &Shelf) -> Result<Vec<RecordView>, Refusal> {
+    let list = shelf.records.list().await?.list();
+    Ok(list
+        .into_iter()
+        .map(|s| {
+            let values = vec![
+                Value::new("label", &s.id.0),
+                Value::new("url", &s.url),
+                Value::new("state", if s.enabled { "enabled" } else { "disabled" }),
+                Value::new("reference", if s.reference { "true" } else { "false" }),
+            ];
+            view(s.id.0, values)
+        })
+        .collect())
+}
+
+async fn entries(shelf: &Shelf) -> Vec<RecordView> {
+    let accepted = shelf.accepted.read().await;
+    accepted
+        .iter()
+        .flat_map(|(source, list)| list.iter().map(move |e| entry_view(source, e.as_ref())))
+        .collect()
+}
+
+/// One page; the cursor is the number of records before it.
+fn cut(all: Vec<RecordView>, query: &PageQuery) -> Result<Page, Refusal> {
+    let from: usize = if query.cursor.is_empty() {
+        0
+    } else {
+        query
+            .cursor
+            .parse()
+            .map_err(|_| Refusal::of("bad-arguments", 400, "not a cursor"))?
+    };
+    let most = match usize::try_from(query.limit) {
+        Ok(0) | Err(_) => PAGE,
+        Ok(n) => n.min(PAGE),
+    };
+    let total = all.len();
+    let mut page = Page::default();
+    page.records = all.into_iter().skip(from).take(most).collect();
+    page.total = u64::try_from(total).ok();
+    let next = from.saturating_add(page.records.len());
+    if next < total {
+        page.next = next.to_string();
+    }
+    Ok(page)
+}
+
+/// Pattern: Strategy – what draws one form.
+pub(crate) trait Drawn: Send + Sync {
+    /// The page of this form.
+    fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page>;
+}
+
+/// `rows`: the list of its scope.
+struct Rows;
+/// `single-record`: the entry its scope names.
+struct One;
+
+impl Drawn for Rows {
+    fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
+        Box::pin(async move {
+            // The two lists of this module, told apart in this one place.
+            match query.scope.as_str() {
+                "source" => cut(sources(shelf).await?, query),
+                "" | "entry" => cut(entries(shelf).await, query),
+                _ => Err(Refusal::of("unknown-scope", 404, "source or entry")),
+            }
+        })
+    }
+}
+
+impl Drawn for One {
+    fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
+        Box::pin(async move {
+            let one = entries(shelf)
+                .await
+                .into_iter()
+                .find(|r| r.id == query.scope);
+            let mut page = Page::default();
+            page.records = one.into_iter().collect();
+            Ok(page)
+        })
+    }
+}
+
+/// The forms of the module: the ONE place of registration.
+pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
+    let all: [(&str, Box<dyn Drawn>); 2] = [
+        (ROWS, Box::new(Rows)),
+        ("single-record@1.2.0", Box::new(One)),
+    ];
+    let mut table = FormTable::new();
+    for (form, drawn) in all {
+        let key = FormKey::parse(form).expect("a constant form key");
+        table.register(key, drawn).expect("two different forms");
+    }
+    table
+}

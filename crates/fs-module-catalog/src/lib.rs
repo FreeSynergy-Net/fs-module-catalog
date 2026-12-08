@@ -8,7 +8,7 @@
 //!
 //! # Deliberately not here
 //! Signature code (`fs-signing-openpgp` over `fs-lib-signature`), the SHA-256 and the serial rule (contracts), file formats (`fs-catalog-<kind>`), downloading and installing packages
-//! and what is installable (`fs-module-packages`), commands, forms and storage in `fs-objects` (PK-6).
+//! and what is installable (`fs-module-packages`), commands, forms and storage in `fs-objects` (crate `fs-catalog-service`).
 #![deny(missing_docs)]
 
 mod address;
@@ -18,7 +18,9 @@ mod clone;
 mod clone_proofs;
 mod delivery;
 mod file_sources;
+mod floor;
 mod git;
+mod list;
 mod memory;
 mod reader;
 mod screenshot;
@@ -32,8 +34,10 @@ pub use cache::{CATALOG_FRESH_FOR, CatalogCache};
 pub use clone::{ORPHAN_AFTER, with_clone};
 pub use delivery::{Delivered, Delivery};
 pub use file_sources::FileSources;
+pub use floor::{AddressKey, HeldFloor};
 pub use fs_signing_openpgp::{KeyError, OPENPGP_CATALOG, OpenPgpCatalog, TrustedKeys};
 pub use git::{GitDelivery, clone_catalog};
+pub use list::SourceList;
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};
 pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, ReadRefusal};
 pub use screenshot::{Withheld, showable};

@@ -1,0 +1,115 @@
+//! The module through its door, as a program that links it in holds it: only a person changes the sources.
+//!
+//! Pattern: black-box test over the one `build`.
+#![cfg(unix)]
+
+use std::rc::Rc;
+
+use fs_catalog_service::build;
+use fs_interfaces::module::{PageQuery, Value};
+use fs_interfaces::object::{Command, ConditionSpec, Dispatch};
+use fs_rpc::{ActorOfConnection, AllBots, Caller, OsUserIsPerson, Start, own_user_id};
+use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+
+fn me() -> PersonRef {
+    PersonRef {
+        id: Reference::parse("urn:uuid:018f3a52-7c1e-7b3a-9d4e-5a6b7c8d9e01").unwrap(),
+        art: PersonArt::Person,
+        abzug: None,
+    }
+}
+
+fn command(key: &str, args: &[(&str, &str)]) -> Command {
+    let mut command = Command::new("CatalogSource", "Create", key);
+    command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
+    command
+}
+
+fn rows(scope: &str, search: Option<&str>) -> PageQuery {
+    let mut query = PageQuery::default();
+    "rows@1.0.0".clone_into(&mut query.form);
+    scope.clone_into(&mut query.scope);
+    query.filter = search.map(|text| {
+        let mut spec = ConditionSpec::default();
+        "catalog.search".clone_into(&mut spec.kind);
+        spec.args = vec![Value::new("text", text)];
+        spec
+    });
+    query
+}
+
+fn run(actor: impl ActorOfConnection + 'static, test: impl AsyncFnOnce(Box<dyn Dispatch>)) {
+    let dir = tempfile::tempdir().unwrap();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    tokio::task::LocalSet::new().block_on(&rt, async {
+        let start = Start::new(dir.path().join("data"), actor).with_owner(me());
+        let door = build(&start).await.unwrap();
+        let caller = Caller::new(own_user_id().unwrap(), None);
+        let seat = door.ports().seat(&caller, None).map(Rc::new);
+        test(Box::new(door.linked(seat))).await;
+    });
+}
+
+#[test]
+fn a_person_changes_the_sources_and_searches_them() {
+    run(OsUserIsPerson, async |link| {
+        let url = "https://example.org/Catalog";
+        let add = command("source.add", &[("id", "other"), ("url", url)]);
+        link.send(add).await.unwrap();
+        for (id, bad) in [
+            ("twice", url),
+            ("plain", "http://example.org/x"),
+            ("local", "/etc"),
+            ("Bad/Id", "https://example.org/y"),
+        ] {
+            let add = command("source.add", &[("id", id), ("url", bad)]);
+            assert!(link.send(add).await.is_err(), "{id}");
+        }
+        let all = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(all.records.len(), 2);
+        let found = link
+            .page("", rows("source", Some("EXAMPLE")))
+            .await
+            .unwrap();
+        assert_eq!(found.records.len(), 1);
+
+        let off = command("source.enable", &[("id", "other"), ("enabled", "false")]);
+        link.send(off).await.unwrap();
+        // A disabled source is not read: the refusal comes before any network.
+        let refresh = command("source.refresh", &[("id", "other")]);
+        let refused = link.send(refresh).await.unwrap_err();
+        assert_eq!(refused.kind, "rejected", "{}", refused.detail);
+
+        let reference = command("source.remove", &[("id", "freesynergy")]);
+        assert!(link.send(reference).await.is_err());
+        link.send(command("source.remove", &[("id", "other")]))
+            .await
+            .unwrap();
+        let left = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(left.records.len(), 1);
+    });
+}
+
+#[test]
+fn a_bot_changes_nothing() {
+    run(AllBots, async |link| {
+        for (key, args) in [
+            (
+                "source.add",
+                &[("id", "x"), ("url", "https://example.org/x")][..],
+            ),
+            (
+                "source.enable",
+                &[("id", "freesynergy"), ("enabled", "false")][..],
+            ),
+            ("source.remove", &[("id", "freesynergy")][..]),
+            ("source.refresh", &[("id", "freesynergy")][..]),
+        ] {
+            let refused = link.send(command(key, args)).await.unwrap_err();
+            assert_eq!(refused.status, 403, "{key}: {}", refused.detail);
+        }
+    });
+}

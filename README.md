@@ -9,7 +9,9 @@ The catalog module: where descriptions come from, what was accepted from each so
 - Trust objects behind `SourceTrust`: `openpgp-catalog` (detached signature, then rollback, fork, expiry) and `tuf`. `standard_trust` demands `tuf` as soon as a TUF root is configured. `tuf` does not check anything yet and refuses: the contract cannot hand in the TUF metadata files.
 - The OpenPGP objects (`openpgp-catalog`, the verifier `openpgp-detached`) live in the repository `fs-signing-openpgp`, a wrapper of `fs-lib-signature`; this module has no OpenPGP code.
 
-Not here: signature code of its own, file formats, downloading or installing packages, commands and forms.
+The crate `fs-catalog-service` serves the module: forms `rows` (scope `source` or `entry`, search `catalog.search`) and `single-record`, commands `source.add/enable/remove/refresh` (a person only), records in `fs-objects`.
+
+Not here: signature code of its own, file formats, downloading or installing packages.
 
 Not released and not published.
 

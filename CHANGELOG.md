@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- New crate `fs-catalog-service` (PK-6): the module catalog on the module kit. Forms `rows` (scope `source` or `entry`, search `catalog.search`) and `single-record`; commands `source.add`, `source.enable`, `source.remove`, `source.refresh`, all for a person only; sources and rollback floors as ActivityStreams 2 objects; `build(start)` and `maker()`. Not yet: import of the old `sources.toml`/`serials.toml`.
+- The rules of the source list are `SourceList` (used by `FileSources` too); `AddressKey` and `HeldFloor` hand a floor from another storage to a read.
 - Contract: fs-kernel-interfaces 14ae29a3 (0.6.0), fs-signing-openpgp 4c42fc59. Pins only, no code change.
 - Contracts pinned to fs-kernel-interfaces 1c94220f. The SHA-256 is `Digest::of` and the rule for serial, fork and expiry is `freshness` of the contracts; the module no longer exports a `freshness` of its own and does not depend on `sha2`.
 - BREAK: a remembered serial without a hash (the old `serials.toml`) is no floor any more. The source counts as first contact, `Accepted::unhashed` names the serial, the record is replaced by the next accepted file. `SerialMemory::remembered` answers `Remembered { seen, unhashed }`.
@@ -14,6 +16,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Neues crate `fs-catalog-service` (PK-6): das module catalog auf dem module kit. Formen `rows` (scope `source` oder `entry`, Suche `catalog.search`) und `single-record`; Befehle `source.add`, `source.enable`, `source.remove`, `source.refresh`, alle nur für eine Person; Quellen und Rollback-Grenzen als ActivityStreams-2-Objekte; `build(start)` und `maker()`. Noch nicht: Import der alten `sources.toml`/`serials.toml`.
+- Die Regeln der Quellenliste sind `SourceList` (auch von `FileSources` benutzt); `AddressKey` und `HeldFloor` geben einem Lesevorgang die Grenze aus einer anderen Ablage.
 - Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0), fs-signing-openpgp 4c42fc59. Nur die Pins, kein Code geaendert.
 - Verträge fest auf fs-kernel-interfaces 1c94220f. Der SHA-256 ist `Digest::of` und die Regel für Seriennummer, Gabelung und Ablauf ist `freshness` der Verträge; das module exportiert kein eigenes `freshness` mehr und hängt nicht mehr an `sha2`.
 - BRUCH: eine gemerkte Seriennummer ohne Hash (die alte `serials.toml`) ist keine Untergrenze mehr. Die Quelle gilt als Erstkontakt, `Accepted::unhashed` nennt die Nummer, der Eintrag wird durch die nächste angenommene Datei ersetzt. `SerialMemory::remembered` antwortet `Remembered { seen, unhashed }`.

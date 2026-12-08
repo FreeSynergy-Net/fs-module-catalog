@@ -5,16 +5,16 @@ use std::path::{Path, PathBuf};
 use fs_kernel_catalogs::{Source, SourceId};
 use serde::{Deserialize, Serialize};
 
-use crate::address::{AddressPolicy, identity_of};
+use crate::address::AddressPolicy;
 use crate::atomic::{self, StoreError};
-use crate::source::{REFERENCE_ID, SourceError, SourceRepository, reference_source};
+use crate::list::SourceList;
+use crate::source::{REFERENCE_ID, SourceError, SourceRepository};
 
 /// The source list kept in a small TOML file.
 #[derive(Debug)]
 pub struct FileSources {
     path: PathBuf,
-    sources: Vec<Source>,
-    policy: AddressPolicy,
+    sources: SourceList,
 }
 
 /// What the file holds: the ids switched off, and the user's own sources.
@@ -54,13 +54,16 @@ impl FileSources {
             Err(e) => return Err(StoreError::Io(e)),
         };
         let off = |id: &str| doc.disabled.iter().any(|d| d == id);
-        let mut reference = reference_source();
-        reference.enabled = !off(REFERENCE_ID);
         let mut list = Self {
             path: path.to_owned(),
-            sources: vec![reference],
-            policy,
+            sources: SourceList::new(policy),
         };
+        list.sources
+            .set_enabled(&SourceId(REFERENCE_ID.to_owned()), !off(REFERENCE_ID))
+            .map_err(|why| StoreError::Entry {
+                id: REFERENCE_ID.to_owned(),
+                why,
+            })?;
         for e in &doc.source {
             list.add(&e.url, SourceId(e.id.clone()))
                 .and_then(|()| list.set_enabled(&SourceId(e.id.clone()), !off(&e.id)))
@@ -77,15 +80,14 @@ impl FileSources {
     /// # Errors
     /// `StoreError::Io` when writing fails.
     pub fn save(&self) -> Result<(), StoreError> {
+        let all = self.sources.list();
         let doc = Document {
-            disabled: self
-                .sources
+            disabled: all
                 .iter()
                 .filter(|s| !s.enabled)
                 .map(|s| s.id.0.clone())
                 .collect(),
-            source: self
-                .sources
+            source: all
                 .iter()
                 .filter(|s| !s.reference)
                 .map(|s| Entry {
@@ -97,50 +99,19 @@ impl FileSources {
         let text = toml::to_string(&doc).map_err(|e| StoreError::Format(e.to_string()))?;
         atomic::write(&self.path, &text)
     }
-
-    fn position(&self, id: &SourceId) -> Result<usize, SourceError> {
-        self.sources
-            .iter()
-            .position(|s| &s.id == id)
-            .ok_or(SourceError::NotFound)
-    }
 }
 
 impl SourceRepository for FileSources {
     fn list(&self) -> Vec<Source> {
-        self.sources.clone()
+        self.sources.list()
     }
     fn add(&mut self, url: &str, id: SourceId) -> Result<(), SourceError> {
-        if self.sources.iter().any(|s| s.id == id) {
-            return Err(SourceError::Duplicate);
-        }
-        let address = self.policy.admit(url).map_err(SourceError::Address)?;
-        if self
-            .sources
-            .iter()
-            .any(|s| identity_of(&s.url) == address.identity())
-        {
-            return Err(SourceError::Duplicate);
-        }
-        self.sources.push(Source {
-            id,
-            url: url.to_owned(),
-            enabled: true,
-            reference: false,
-        });
-        Ok(())
+        self.sources.add(url, id)
     }
     fn set_enabled(&mut self, id: &SourceId, enabled: bool) -> Result<(), SourceError> {
-        let i = self.position(id)?;
-        self.sources[i].enabled = enabled;
-        Ok(())
+        self.sources.set_enabled(id, enabled)
     }
     fn remove(&mut self, id: &SourceId) -> Result<(), SourceError> {
-        let i = self.position(id)?;
-        if self.sources[i].reference {
-            return Err(SourceError::ReferenceSource);
-        }
-        self.sources.remove(i);
-        Ok(())
+        self.sources.remove(id)
     }
 }

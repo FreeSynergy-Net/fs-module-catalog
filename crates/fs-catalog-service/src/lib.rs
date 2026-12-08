@@ -1,0 +1,32 @@
+//! `fs-catalog-service`: the module catalog behind the module kit. Its ONE responsibility: the sources and the entries
+//! of the catalogs as forms, and the commands `source.add`, `source.enable`, `source.remove`, `source.refresh`.
+//!
+//! Every command is for a person only (`human_only` in `data/commands.json`, enforced by the door) and only for the
+//! owner (`OwnerOnly`). Reading a catalog is the ONE flow of `fs-module-catalog`; nothing here believes a file.
+//!
+//! Not here: trust and fetching (`fs-module-catalog`), the file format (`fs-catalog-appstream`), installing.
+//!
+//! Pattern: Facade - this file only declares modules and re-exports.
+#![deny(missing_docs)]
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+mod build;
+mod core;
+mod handlers;
+#[cfg(feature = "maker")]
+mod maker;
+mod pages;
+mod reading;
+mod records;
+mod search;
+mod start;
+mod types;
+
+pub use build::build;
+pub use core::CatalogCore;
+#[cfg(feature = "maker")]
+pub use maker::{CatalogMaker, maker};
+pub use reading::{Reading, SignedReading};
+pub use records::Records;
+pub use start::CatalogModule;
+pub use types::type_registry;
