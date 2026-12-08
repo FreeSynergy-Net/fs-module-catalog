@@ -5,7 +5,7 @@
 
 use fs_kernel_catalogs::Entry;
 use fs_kernel_catalogs::software::Offer;
-use fs_types::BasicValue;
+use fs_types::{BasicValue, Language};
 
 /// The description of one entry, if its kind has one.
 pub(crate) struct EntryDescription(String);
@@ -13,7 +13,9 @@ pub(crate) struct EntryDescription(String);
 impl EntryDescription {
     pub(crate) fn of(entry: &dyn Entry) -> Self {
         let offer = entry.as_any().downcast_ref::<Offer>();
-        let text = offer.and_then(|o| o.description.pick(&[]));
+        // The question carries no language: the untranslated text, else English (AppStream: the untranslated one is English).
+        let english: Vec<Language> = Language::parse("en").into_iter().collect();
+        let text = offer.and_then(|o| o.description.pick(&english));
         Self(text.map(BasicValue::canonical).unwrap_or_default())
     }
 
