@@ -12,6 +12,7 @@ use fs_kernel_catalogs::software::OFFER_FORM;
 use fs_kernel_catalogs::{Entry, Source, SourceId};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_module_catalog::SourceRepository;
+use fs_types::{BasicValue, Flag};
 
 use crate::core::Shelf;
 use crate::description::EntryDescription;
@@ -64,17 +65,13 @@ async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
 
 /// One source as a record of the type `CatalogSource`, with the commands offered on it.
 fn source_view(source: &Source) -> RecordView {
-    let state = if source.enabled {
-        "enabled"
-    } else {
-        "disabled"
-    };
-    let reference = if source.reference { "true" } else { "false" };
+    // Yes or no is the value object `Flag`: a window shows it in its own language, nobody compares words.
+    let (on, shipped) = (Flag::from(source.enabled), Flag::from(source.reference));
     let values = vec![
         Value::new("label", &source.id.0),
         Value::new("url", &source.url),
-        Value::new("state", state),
-        Value::new("reference", reference),
+        Value::new("state", &on.canonical()),
+        Value::new("reference", &shipped.canonical()),
     ];
     let mut record = view(source_record(&source.id), values);
     record.may = offered_on(source);

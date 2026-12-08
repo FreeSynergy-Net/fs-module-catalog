@@ -70,8 +70,8 @@ pub fn type_registry() -> TypeRegistry {
             &[
                 ("label", BasicType::Text),
                 ("url", BasicType::Text),
-                ("state", BasicType::Text),
-                ("reference", BasicType::Text),
+                ("state", BasicType::Flag),
+                ("reference", BasicType::Flag),
             ],
         ),
         described(

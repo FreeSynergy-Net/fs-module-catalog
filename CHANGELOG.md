@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- 0.2.0 (the BREAK of the record ids, `source:` and `entry:`, see CO-4 below). `state` and `reference` of a source are yes/no values (`Flag`), not words; `state` is labelled "Switched on".
+- Pins: module kit and door 0.6.1, fs-person-service 0.5, fs-catalog-appstream 3851148e, fs-signing-openpgp 6c471383 (all on contract c4c42e60, v0.6.1).
 - The module brings its words (`texts/de.mf2`, `en.mf2`, packed into `data/texts/`): column heads, field labels and command names are no raw ids any more.
 - The page of one entry shows summary, description, version and source; the page of one source shows address, state and whether it was shipped (`single-record` maps `item`, `summary`, `fields`). New field `description` on `CatalogEntry`.
 - For a window (CO-6): sources have forms of their own type `CatalogSource` (`rows`, `single-record`); every source and the source list say which commands they offer (`may`; a hint, the door still enforces); `source.enable`, `source.remove`, `source.refresh` take the record or `id` (`one_of`).
@@ -25,6 +27,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- 0.2.0 (der BRUCH der Datensatz-Kennungen, `source:` und `entry:`, siehe CO-4 unten). `state` und `reference` einer Quelle sind Ja/Nein-Werte (`Flag`), keine Wörter; `state` heißt jetzt „Eingeschaltet“.
+- Pins: module kit und Tür 0.6.1, fs-person-service 0.5, fs-catalog-appstream 3851148e, fs-signing-openpgp 6c471383 (alle auf Vertrag c4c42e60, v0.6.1).
 - Für ein Fenster (CO-6): Quellen haben Formen ihres eigenen Typs `CatalogSource` (`rows`, `single-record`); jede Quelle und die Liste sagen, welche Befehle sie anbieten (`may`; nur ein Hinweis, die Tür prüft weiter); `source.enable`, `source.remove`, `source.refresh` nehmen den Datensatz oder `id` (`one_of`).
 - Ein Befehl mit step wirkt einmal (`By::step_for`): eine Wiederholung bekommt `repeated` und führt nichts aus, eine andere Anfrage unter demselben step wird abgelehnt (422). Vorher wurde jeder step abgelehnt.
 - Die Versionsspalte eines Eintrags ist die Version seines neuesten release, nicht seine Änderungsmarke.

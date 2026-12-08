@@ -4,7 +4,7 @@ catalog = Katalog
 # Felder der Quellen und Einträge
 catalog.label = Name
 catalog.url = Adresse
-catalog.state = Zustand
+catalog.state = Eingeschaltet
 catalog.reference = Mitgeliefert
 catalog.summary = Kurzbeschreibung
 catalog.description = Beschreibung

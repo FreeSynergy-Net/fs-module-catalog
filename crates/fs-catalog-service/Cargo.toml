@@ -23,13 +23,13 @@ fs-module-catalog = { path = "../fs-module-catalog" }
 fs-kernel-catalogs = { workspace = true, features = ["link"] }
 fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
-fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "9bf0600d5bb2a70759edb5413981153650f07edd" }
+fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "3851148e8f73885c08f0cebbeb66c111a21d9d90" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.6", registry = "freesynergy" }
-fs-kernel-rights = { version = "0.6", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.6", registry = "freesynergy" }
-fs-kernel-service-kit = { version = "0.6", registry = "freesynergy" }
-fs-person-service = { version = "0.4", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-rpc = { version = "0.6.1", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.6.1", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
+fs-person-service = { version = "0.5", registry = "freesynergy", default-features = false, features = ["client"] }
 fs-interfaces = { version = "0.6.1", registry = "freesynergy" }
 fs-module = { version = "0.6.1", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }

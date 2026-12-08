@@ -4,7 +4,7 @@ catalog = Catalog
 # Fields of sources and entries
 catalog.label = Name
 catalog.url = Address
-catalog.state = State
+catalog.state = Switched on
 catalog.reference = Shipped with the program
 catalog.summary = Summary
 catalog.description = Description

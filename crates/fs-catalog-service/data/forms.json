@@ -114,8 +114,8 @@
     "fields": {
       "label": "text",
       "url": "text",
-      "state": "text",
-      "reference": "text"
+      "state": "flag",
+      "reference": "flag"
     }
   },
   {
@@ -134,8 +134,8 @@
     "fields": {
       "label": "text",
       "url": "text",
-      "state": "text",
-      "reference": "text"
+      "state": "flag",
+      "reference": "flag"
     }
   }
 ]

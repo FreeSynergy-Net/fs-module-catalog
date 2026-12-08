@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/fs-module-catalog", "crates/fs-catalog-service"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
@@ -16,10 +16,10 @@ fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-inter
 fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
 fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
-fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "4c42fc597c49c2316968ae998934ef881e073e8c" }
+fs-signing-openpgp = { git = "https://github.com/FreeSynergy-Net/fs-signing-openpgp", rev = "6c471383e7d57a9dca093dbe28169132c25ef258" }
 
 # One copy of the contract: the catalog contract of that revision reaches `fs-interfaces` by path, so the registry's
-# name is pointed at the same revision. NOT FOR A TAG (card: fs-catalog-appstream and fs-signing-openpgp pin the same
-# revision first, then the registry's 0.6.1 serves all).
+# name is pointed at the same revision (tag v0.6.1). NOT FOR A TAG: needs `fs-kernel-catalogs` and `fs-kernel-signing` in the
+# registry (fs-kernel-interfaces), then this patch and the revision pins go.
 [patch.freesynergy]
 fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
