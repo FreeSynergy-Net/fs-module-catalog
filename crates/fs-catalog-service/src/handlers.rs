@@ -15,6 +15,7 @@ use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 use crate::core::Unit;
 use crate::held::Held;
 use crate::ids::{source_of_record, source_record};
+use crate::once::Once;
 use crate::records::refused;
 
 const ARGS: ArgRules<'static> = ArgRules {
@@ -23,7 +24,7 @@ const ARGS: ArgRules<'static> = ArgRules {
 };
 
 #[allow(clippy::needless_pass_by_value)] // used as `map_err(bad)`
-fn bad(why: Failure) -> Refusal {
+pub(crate) fn bad(why: Failure) -> Refusal {
     refusal_of(&why)
 }
 
@@ -55,13 +56,9 @@ fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, R
             ));
         }
     }
-    // No compare-and-set and no replay in this module: refused, never ignored.
-    if asked.expect.is_some() || asked.step.is_some() {
-        return Err(Refusal::of(
-            "unsupported",
-            501,
-            "no expect and no step here",
-        ));
+    // No compare-and-set in this module: refused, never ignored. The step is [`Once`]'s.
+    if asked.expect.is_some() {
+        return Err(Refusal::of("unsupported", 501, "no expect here"));
     }
     Ok(got)
 }
@@ -92,6 +89,43 @@ struct Enable;
 struct Remove;
 /// `source.refresh`: read the catalog of a source again.
 struct Refresh;
+
+/// Pattern: Command - one command on the sources, and where it is offered. An offer is a hint for the menus, never a
+/// right: the door asks the rules again for every call.
+pub(crate) trait SourceCommand: Handler<Unit> {
+    /// Offered on the list as a whole.
+    fn offered_on_list(&self) -> bool {
+        false
+    }
+    /// Offered on this source.
+    fn offered_on(&self, _: &Source) -> bool {
+        false
+    }
+}
+
+impl SourceCommand for Add {
+    fn offered_on_list(&self) -> bool {
+        true
+    }
+}
+
+impl SourceCommand for Enable {
+    fn offered_on(&self, _: &Source) -> bool {
+        true
+    }
+}
+
+impl SourceCommand for Remove {
+    fn offered_on(&self, source: &Source) -> bool {
+        !source.reference
+    }
+}
+
+impl SourceCommand for Refresh {
+    fn offered_on(&self, source: &Source) -> bool {
+        source.enabled
+    }
+}
 
 impl Keyed for Add {
     fn key(&self) -> &'static str {
@@ -212,7 +246,7 @@ async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
     let (source, key, floor) = {
         let _one = at.shelf.writing.lock().await;
         let source = current(&at, &id).await?;
-        if !source.enabled {
+        if !Refresh.offered_on(&source) {
             return Err(Refusal::of("rejected", 422, "the source is switched off"));
         }
         let key = AddressKey::of(&source.url);
@@ -250,17 +284,36 @@ async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
 }
 
 /// Every command of the module: the ONE place of registration.
-pub(crate) fn handlers() -> Handlers<Unit> {
-    let all: [Box<dyn Handler<Unit>>; 4] = [
+fn commands() -> [Box<dyn SourceCommand>; 4] {
+    [
         Box::new(Add),
         Box::new(Enable),
         Box::new(Remove),
         Box::new(Refresh),
-    ];
+    ]
+}
+
+fn keys(offered: impl Fn(&dyn SourceCommand) -> bool) -> Vec<String> {
+    let all = commands().into_iter().filter(|c| offered(c.as_ref()));
+    all.map(|c| c.key().to_owned()).collect()
+}
+
+/// The commands offered on the list of sources.
+pub(crate) fn offered_on_list() -> Vec<String> {
+    keys(|c| c.offered_on_list())
+}
+
+/// The commands offered on one source.
+pub(crate) fn offered_on(source: &Source) -> Vec<String> {
+    keys(|c| c.offered_on(source))
+}
+
+/// The commands as the door runs them: each acts once per step.
+pub(crate) fn handlers() -> Handlers<Unit> {
     let mut handlers = Handlers::new();
-    for one in all {
+    for one in commands() {
         handlers
-            .register(one)
+            .register(Box::new(Once(one)))
             .expect("the command keys are different, non-empty constants");
     }
     handlers

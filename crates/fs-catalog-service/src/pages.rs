@@ -9,13 +9,15 @@
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::OFFER_FORM;
-use fs_kernel_catalogs::{Entry, SourceId};
+use fs_kernel_catalogs::{Entry, Source, SourceId};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_module_catalog::SourceRepository;
 
 use crate::core::Shelf;
-use crate::ids::{entry_record, source_record};
+use crate::handlers::{offered_on, offered_on_list};
+use crate::ids::{entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
+use crate::version::EntryVersion;
 
 /// The most records of one page.
 const PAGE: usize = 200;
@@ -40,26 +42,34 @@ fn entry_view(source: &SourceId, entry: &dyn Entry) -> RecordView {
         vec![
             Value::new("label", &entry.title()),
             Value::new("summary", &entry.summary()),
-            Value::new("version", &entry.revision()),
+            Value::new("version", EntryVersion::of(entry).as_str()),
             Value::new("source", &source.0),
         ],
     )
 }
 
+/// One source as a record of the type `CatalogSource`, with the commands offered on it.
+fn source_view(source: &Source) -> RecordView {
+    let state = if source.enabled {
+        "enabled"
+    } else {
+        "disabled"
+    };
+    let reference = if source.reference { "true" } else { "false" };
+    let values = vec![
+        Value::new("label", &source.id.0),
+        Value::new("url", &source.url),
+        Value::new("state", state),
+        Value::new("reference", reference),
+    ];
+    let mut record = view(source_record(&source.id), values);
+    record.may = offered_on(source);
+    record
+}
+
 async fn sources(shelf: &Shelf) -> Result<Vec<RecordView>, Refusal> {
     let list = shelf.records.list().await?.list();
-    Ok(list
-        .into_iter()
-        .map(|s| {
-            let values = vec![
-                Value::new("label", &s.id.0),
-                Value::new("url", &s.url),
-                Value::new("state", if s.enabled { "enabled" } else { "disabled" }),
-                Value::new("reference", if s.reference { "true" } else { "false" }),
-            ];
-            view(source_record(&s.id), values)
-        })
-        .collect())
+    Ok(list.iter().map(source_view).collect())
 }
 
 async fn entries(shelf: &Shelf) -> Vec<RecordView> {
@@ -106,7 +116,7 @@ pub(crate) trait Drawn: Send + Sync {
 
 /// `rows`: the list of its scope.
 struct Rows;
-/// `single-record`: the entry its scope names.
+/// `single-record`: the source or entry its scope names.
 struct One;
 
 impl Drawn for Rows {
@@ -114,7 +124,11 @@ impl Drawn for Rows {
         Box::pin(async move {
             // The two lists of this module, told apart in this one place.
             match query.scope.as_str() {
-                "source" => cut(sources(shelf).await?, query),
+                "source" => {
+                    let mut page = cut(sources(shelf).await?, query)?;
+                    page.may = offered_on_list();
+                    Ok(page)
+                }
                 "" | "entry" => cut(entries(shelf).await, query),
                 _ => Err(Refusal::of("unknown-scope", 404, "source or entry")),
             }
@@ -125,10 +139,12 @@ impl Drawn for Rows {
 impl Drawn for One {
     fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
         Box::pin(async move {
-            let one = entries(shelf)
-                .await
-                .into_iter()
-                .find(|r| r.id == query.scope);
+            // The id says which list holds it (`ids.rs`).
+            let all = match source_of_record(&query.scope) {
+                Some(_) => sources(shelf).await?,
+                None => entries(shelf).await,
+            };
+            let one = all.into_iter().find(|r| r.id == query.scope);
             let mut page = Page::default();
             page.records = one.into_iter().collect();
             Ok(page)

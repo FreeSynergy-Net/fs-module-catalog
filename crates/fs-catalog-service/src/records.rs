@@ -6,12 +6,14 @@ use std::sync::Arc;
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::{Seen, Source, SourceId};
+use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::{
     AddressKey, AddressPolicy, REFERENCE_ID, SourceError, SourceList, SourceRepository,
 };
-use fs_objects::{By, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write};
-use fs_types::{BasicValue as _, PersonRef};
+use fs_objects::{
+    By, ChangeFilter, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write,
+};
 use serde_json::json;
 
 const SOURCE: &str = "fs:CatalogSource";
@@ -90,20 +92,55 @@ impl Records {
             .find(|o| o.envelope.name == name))
     }
 
-    async fn write(&self, by: &PersonRef, write: Write) -> Result<(), Refusal> {
-        let by = By::new(by.id.canonical(), by.clone());
-        match Store::write_by(&*self.store, &by, vec![write])
+    /// Whether the step of `by` already acted: `false` without a step. Writes nothing.
+    ///
+    /// # Errors
+    /// The step belongs to another request; `internal`.
+    pub(crate) async fn done_before(&self, by: &By) -> Result<bool, Refusal> {
+        let (Some(run), Some(step)) = (&by.context, &by.step) else {
+            return Ok(false);
+        };
+        let mut filter = ChangeFilter::default();
+        filter.run = Some(run.clone());
+        let units = Store::changes_by(&*self.store, &filter)
+            .await
+            .map_err(broken)?;
+        let Some(old) = units.iter().find(|a| a.step.as_ref() == Some(step)) else {
+            return Ok(false);
+        };
+        // The store looks at the step before it plans a write; the revision no object has keeps this a question.
+        let ask = Write::Delete {
+            id: old.object,
+            expect: Some(u64::MAX),
+        };
+        match Store::write_by(&*self.store, by, vec![ask])
             .await
             .map_err(broken)?
         {
+            Outcome::Done(done) if done.replayed => Ok(true),
+            Outcome::StepReused { .. } => Err(refusal_of(&step_reused())),
+            _ => Err(broken("the step could not be asked")),
+        }
+    }
+
+    async fn write(&self, by: &By, write: Write) -> Result<(), Refusal> {
+        match Store::write_by(&*self.store, by, vec![write])
+            .await
+            .map_err(broken)?
+        {
+            // The same step arrived twice at once: the second one does nothing further.
+            Outcome::Done(done) if done.replayed => {
+                Err(Refusal::of("conflict", 409, "this step already ran"))
+            }
             Outcome::Done(_) => Ok(()),
+            Outcome::StepReused { .. } => Err(refusal_of(&step_reused())),
             _ => Err(Refusal::of("conflict", 409, "changed meanwhile")),
         }
     }
 
     async fn put(
         &self,
-        by: &PersonRef,
+        by: &By,
         kind: &str,
         name: &str,
         content: serde_json::Value,
@@ -119,7 +156,7 @@ impl Records {
     }
 
     /// Keeps one source as the list holds it now.
-    pub(crate) async fn keep(&self, by: &PersonRef, source: &Source) -> Result<(), Refusal> {
+    pub(crate) async fn keep(&self, by: &By, source: &Source) -> Result<(), Refusal> {
         let content = json!({
             "type": SOURCE,
             "name": source.id.0,
@@ -130,7 +167,7 @@ impl Records {
     }
 
     /// Takes the record of a source away; its floor stays.
-    pub(crate) async fn forget(&self, by: &PersonRef, id: &SourceId) -> Result<(), Refusal> {
+    pub(crate) async fn forget(&self, by: &By, id: &SourceId) -> Result<(), Refusal> {
         let Some(old) = self.object_of(SOURCE, &id.0).await? else {
             return Ok(());
         };
@@ -160,7 +197,7 @@ impl Records {
     /// Notes the accepted floor of an address.
     pub(crate) async fn raise(
         &self,
-        by: &PersonRef,
+        by: &By,
         key: &AddressKey,
         seen: &Seen,
     ) -> Result<(), Refusal> {

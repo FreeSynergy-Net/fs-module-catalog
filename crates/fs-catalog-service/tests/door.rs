@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use fs_catalog_service::build;
-use fs_interfaces::module::{PageQuery, Value};
+use fs_interfaces::module::{PageQuery, StepRef, Value};
 use fs_interfaces::object::{Command, ConditionSpec, Dispatch};
 use fs_rpc::{ActorOfConnection, AllBots, Caller, OsUserIsPerson, Start, own_user_id};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
@@ -111,5 +111,68 @@ fn a_bot_changes_nothing() {
             let refused = link.send(command(key, args)).await.unwrap_err();
             assert_eq!(refused.status, 403, "{key}: {}", refused.detail);
         }
+    });
+}
+
+fn stepped(key: &str, args: &[(&str, &str)], step: &str) -> Command {
+    let mut command = command(key, args);
+    command.what.step = Some(StepRef::new("window-1", step));
+    command
+}
+
+#[test]
+fn the_list_says_what_is_offered_and_each_source_for_itself() {
+    run(OsUserIsPerson, async |link| {
+        let add = command(
+            "source.add",
+            &[("id", "other"), ("url", "https://example.org/x")],
+        );
+        link.send(add).await.unwrap();
+        let off = command("source.enable", &[("id", "other"), ("enabled", "false")]);
+        link.send(off).await.unwrap();
+        let page = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(page.may, ["source.add"]);
+        let may = |id: &str| {
+            let one = page.records.iter().find(|r| r.id == id).unwrap();
+            let mut may = one.may.clone();
+            may.sort();
+            may
+        };
+        // The reference source is never removed; a switched off one is not read.
+        assert_eq!(
+            may("source:freesynergy"),
+            ["source.enable", "source.refresh"]
+        );
+        assert_eq!(may("source:other"), ["source.enable", "source.remove"]);
+        // The record alone names the source.
+        let mut remove = command("source.remove", &[]);
+        remove.what.record = Some("source:other".to_owned());
+        link.send(remove).await.unwrap();
+    });
+}
+
+#[test]
+fn a_repeated_step_does_not_run_twice() {
+    run(OsUserIsPerson, async |link| {
+        let args = [("id", "other"), ("url", "https://example.org/x")];
+        let add = || stepped("source.add", &args, "1");
+        assert_eq!(link.send(add()).await.unwrap().text, "added");
+        let again = link.send(add()).await.unwrap();
+        assert_eq!(
+            (again.record.as_str(), again.text.as_str()),
+            ("source:other", "repeated")
+        );
+        let gone = stepped("source.remove", &[("id", "other")], "2");
+        link.send(gone).await.unwrap();
+        // Removed since: the old step does not bring it back.
+        assert_eq!(link.send(add()).await.unwrap().text, "repeated");
+        let left = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(left.records.len(), 1);
+        // The same step for another request is refused, never run.
+        let other = [("id", "third"), ("url", "https://example.org/y")];
+        let reused = link.send(stepped("source.add", &other, "1")).await;
+        assert_eq!(reused.unwrap_err().status, 422);
+        let left = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(left.records.len(), 1);
     });
 }

@@ -67,7 +67,12 @@ pub fn type_registry() -> TypeRegistry {
         described(
             "CatalogSource",
             "ActivityStreams 2.0",
-            &[("label", BasicType::Text), ("url", BasicType::Text)],
+            &[
+                ("label", BasicType::Text),
+                ("url", BasicType::Text),
+                ("state", BasicType::Text),
+                ("reference", BasicType::Text),
+            ],
         ),
         described(
             "CatalogEntry",

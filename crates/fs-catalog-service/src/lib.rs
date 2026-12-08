@@ -18,6 +18,7 @@ mod ids;
 #[cfg(feature = "maker")]
 mod maker;
 mod offers;
+mod once;
 mod pages;
 mod reading;
 mod records;
@@ -25,6 +26,7 @@ mod restore;
 mod search;
 mod start;
 mod types;
+mod version;
 
 pub use build::{build, door};
 pub use core::CatalogCore;

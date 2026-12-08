@@ -5,7 +5,7 @@ use std::sync::Arc;
 use fs_kernel_catalogs::{Seen, SourceId};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::{AddressKey, HeldFloor, REFERENCE_ID, SerialMemory, SourceRepository};
-use fs_objects::{OpenOptions, TursoStore};
+use fs_objects::{By, OpenOptions, TursoStore};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 use super::Records;
@@ -16,6 +16,10 @@ fn me() -> PersonRef {
         art: PersonArt::Person,
         abzug: None,
     }
+}
+
+fn by() -> By {
+    By::new(me().id.canonical(), me())
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -36,7 +40,7 @@ async fn sources_and_floors_are_kept_and_a_floor_stays_when_its_source_goes() {
     list.set_enabled(&SourceId(REFERENCE_ID.to_owned()), false)
         .unwrap();
     for source in list.list() {
-        records.keep(&me(), &source).await.unwrap();
+        records.keep(&by(), &source).await.unwrap();
     }
     let loaded = records.list().await.unwrap().list();
     assert_eq!(loaded, list.list());
@@ -46,8 +50,8 @@ async fn sources_and_floors_are_kept_and_a_floor_stays_when_its_source_goes() {
         serial: 7,
         digest: Digest::of(b"seven"),
     };
-    records.raise(&me(), &key, &seen).await.unwrap();
-    records.forget(&me(), &id).await.unwrap();
+    records.raise(&by(), &key, &seen).await.unwrap();
+    records.forget(&by(), &id).await.unwrap();
     assert_eq!(records.list().await.unwrap().list().len(), 1);
     // Another spelling of the address has the same floor.
     let again = AddressKey::of("https://example.org/Catalog.git/");

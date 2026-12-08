@@ -6,6 +6,9 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- For a window (CO-6): sources have forms of their own type `CatalogSource` (`rows`, `single-record`); every source and the source list say which commands they offer (`may`; a hint, the door still enforces); `source.enable`, `source.remove`, `source.refresh` take the record or `id` (`one_of`).
+- A command with a step acts once (`By::step_for`): a repeat is answered `repeated` and runs nothing, another request under the same step is refused (422). Before, every step was refused.
+- The version column of an entry is the version of its newest release, not its change mark.
 - SECURITY: an expired catalog is no longer offered by a running module (`Accepted::expires`); it counts as not read.
 - Offers for an installer module (CO-4): kind `SoftwareOffer` (published), form `offer@1.0.0` from accepted catalogs only; the kept clone is read back at start. BREAK: the record ids of sources and entries now start with `source:` and `entry:`.
 
@@ -20,6 +23,9 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Für ein Fenster (CO-6): Quellen haben Formen ihres eigenen Typs `CatalogSource` (`rows`, `single-record`); jede Quelle und die Liste sagen, welche Befehle sie anbieten (`may`; nur ein Hinweis, die Tür prüft weiter); `source.enable`, `source.remove`, `source.refresh` nehmen den Datensatz oder `id` (`one_of`).
+- Ein Befehl mit step wirkt einmal (`By::step_for`): eine Wiederholung bekommt `repeated` und führt nichts aus, eine andere Anfrage unter demselben step wird abgelehnt (422). Vorher wurde jeder step abgelehnt.
+- Die Versionsspalte eines Eintrags ist die Version seines neuesten release, nicht seine Änderungsmarke.
 - SICHERHEIT: ein abgelaufener catalog wird von einem laufenden module nicht mehr angeboten (`Accepted::expires`); er gilt als nicht gelesen.
 - Ein clone hat Grenzen (`CloneLimits`: 2 Minuten, 64 MiB auf der Platte). `source.refresh` lehnt eine ausgeschaltete Quelle ab (422).
 - Neues crate `fs-catalog-service` (PK-6): das module catalog auf dem module kit. Formen `rows` (scope `source` oder `entry`, Suche `catalog.search`) und `single-record`; Befehle `source.add`, `source.enable`, `source.remove`, `source.refresh`, alle nur für eine Person; Quellen und Rollback-Grenzen als ActivityStreams-2-Objekte; `build(start)` und `maker()`. Noch nicht: Import der alten `sources.toml`/`serials.toml`.

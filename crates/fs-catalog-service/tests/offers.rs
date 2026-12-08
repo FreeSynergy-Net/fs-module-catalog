@@ -228,6 +228,12 @@ fn a_neighbour_reads_accepted_offers_whole_and_from_the_right_source() {
         assert_eq!((got.size, &got.signature), (said.size, &said.signature));
         assert_eq!(got.mirrors[0].url, said.mirrors[0].url);
         assert_eq!(offered.provenance().accepted().serial, 5);
+        // The list shows the newest version, not the change mark of the entry.
+        let mut query = fs_interfaces::module::PageQuery::default();
+        "rows@1.0.0".clone_into(&mut query.form);
+        let listed = own.page("", query).await.unwrap().records;
+        let shown = listed[0].values.iter().find(|v| v.path == "version");
+        assert_eq!(shown.map(|v| v.text.as_str()), Some("0.0.12"));
 
         let off = [("id", REFERENCE), ("enabled", "false")];
         send(own.as_ref(), "source.enable", &off).await;

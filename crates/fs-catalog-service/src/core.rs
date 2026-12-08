@@ -19,9 +19,10 @@ use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
 use fs_module::{CommandKind, declaration, read_commands};
+use fs_objects::By;
 use fs_rpc::Underway;
 use fs_rpc::handled::Parts;
-use fs_types::{CheckedName, KindName, PersonRef, Utc};
+use fs_types::{BasicValue as _, CheckedName, KindName, PersonRef, Utc};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::handlers::handlers;
@@ -63,7 +64,8 @@ pub(crate) struct Shelf {
 #[derive(Clone)]
 pub struct Unit {
     pub(crate) shelf: Arc<Shelf>,
-    pub(crate) by: PersonRef,
+    /// Who writes, and the step of the command if it has one.
+    pub(crate) by: By,
     pub(crate) underway: Underway,
 }
 
@@ -157,7 +159,7 @@ impl Parts for CatalogCore {
     fn unit(&self, cx: &Context) -> Unit {
         Unit {
             shelf: self.shelf.clone(),
-            by: cx.person().clone(),
+            by: By::new(cx.person().id.canonical(), cx.person().clone()),
             underway: self.underway.clone(),
         }
     }

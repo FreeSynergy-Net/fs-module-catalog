@@ -62,6 +62,12 @@
           "required": true,
           "type": "text"
         }
+      ],
+      "one_of": [
+        [
+          "record",
+          "id"
+        ]
       ]
     },
     {
@@ -87,6 +93,12 @@
           "required": true,
           "type": "text"
         }
+      ],
+      "one_of": [
+        [
+          "record",
+          "id"
+        ]
       ]
     },
     {
@@ -112,6 +124,12 @@
           "required": true,
           "type": "text"
         }
+      ],
+      "one_of": [
+        [
+          "record",
+          "id"
+        ]
       ]
     }
   ],

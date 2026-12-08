@@ -219,3 +219,18 @@ fn a_rollback_or_fork_is_refused_also_after_remove_and_add() {
         assert_eq!(handed, [None, Some(7), Some(7), Some(7)]);
     });
 }
+
+#[test]
+fn a_repeated_refresh_step_does_not_fetch_again() {
+    run(async |link, fake| {
+        fake.serves(7, "seven");
+        let step = || {
+            let mut again = refresh();
+            again.what.step = Some(fs_interfaces::module::StepRef::new("window-1", "1"));
+            again
+        };
+        link.send(step()).await.unwrap();
+        assert_eq!(link.send(step()).await.unwrap().text, "repeated");
+        assert_eq!(fake.reads(), 1);
+    });
+}

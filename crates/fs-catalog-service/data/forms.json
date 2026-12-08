@@ -90,5 +90,40 @@
       "compare": "text",
       "value": "text"
     }
+  },
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "CatalogSource",
+    "map": {
+      "items": "CatalogSource",
+      "label": "label",
+      "columns": [
+        "url",
+        "state",
+        "reference"
+      ]
+    },
+    "fields": {
+      "label": "text",
+      "url": "text",
+      "state": "text",
+      "reference": "text"
+    }
+  },
+  {
+    "name": "single-record",
+    "version": "1.2.0",
+    "type": "CatalogSource",
+    "map": {
+      "records": "CatalogSource",
+      "label": "label"
+    },
+    "fields": {
+      "label": "text",
+      "url": "text",
+      "state": "text",
+      "reference": "text"
+    }
   }
 ]
