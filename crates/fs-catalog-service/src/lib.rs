@@ -12,6 +12,7 @@
 
 mod build;
 mod core;
+mod description;
 mod handlers;
 mod held;
 mod ids;

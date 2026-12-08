@@ -37,7 +37,15 @@ fs-types = { version = "0.1.3", registry = "freesynergy" }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
 
+[[test]]
+name = "packed_texts"
+required-features = ["maker"]
+
 [dev-dependencies]
+# tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
+fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
+fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
+fs-components-words = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7" }
 # The rules of `Offers` and of the record kinds are run over the module.
 fs-kernel-catalogs = { workspace = true, features = ["link", "conformance"] }
 tempfile = "3"

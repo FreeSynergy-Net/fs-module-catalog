@@ -1,0 +1,40 @@
+# Words of the catalog module (Unicode MessageFormat 2): one entry per id of the type catalog (types.bin) and per word of commands.json.
+# The source of truth; `fs-release pack-texts` packs them.
+catalog = Catalog
+# Fields of sources and entries
+catalog.label = Name
+catalog.url = Address
+catalog.state = State
+catalog.reference = Shipped with the program
+catalog.summary = Summary
+catalog.description = Description
+catalog.version = Version
+catalog.source = Source
+# Fields of an offer (AppStream)
+catalog.parent = Belongs to
+catalog.part = Part
+catalog.name = Package name
+catalog.title = Title
+catalog.order = Order
+catalog.serial = Serial number
+catalog.catalog = Catalog
+catalog.vouched = Vouched by
+catalog.date = Date
+catalog.development = Development state
+catalog.target = Target system
+catalog.digest = Checksum
+catalog.size = Size
+catalog.installed-size = Installed size
+catalog.signature-kind = Signature kind
+catalog.signature-url = Signature address
+catalog.destination = Destination
+catalog.compare = Comparison
+catalog.value = Value
+# Commands and their parameters
+catalog.cmd.source-add = Add source
+catalog.cmd.source-enable = Switch source on or off
+catalog.cmd.source-remove = Remove source
+catalog.cmd.source-refresh = Read source again
+catalog.param.id = Short name
+catalog.param.url = Address
+catalog.param.enabled = Switched on

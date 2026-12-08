@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- The module brings its words (`texts/de.mf2`, `en.mf2`, packed into `data/texts/`): column heads, field labels and command names are no raw ids any more.
+- The page of one entry shows summary, description, version and source; the page of one source shows address, state and whether it was shipped (`single-record` maps `item`, `summary`, `fields`). New field `description` on `CatalogEntry`.
 - For a window (CO-6): sources have forms of their own type `CatalogSource` (`rows`, `single-record`); every source and the source list say which commands they offer (`may`; a hint, the door still enforces); `source.enable`, `source.remove`, `source.refresh` take the record or `id` (`one_of`).
 - A command with a step acts once (`By::step_for`): a repeat is answered `repeated` and runs nothing, another request under the same step is refused (422). Before, every step was refused.
 - The version column of an entry is the version of its newest release, not its change mark.

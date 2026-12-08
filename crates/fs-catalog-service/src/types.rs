@@ -80,6 +80,7 @@ pub fn type_registry() -> TypeRegistry {
             &[
                 ("label", BasicType::Text),
                 ("summary", BasicType::Text),
+                ("description", BasicType::MultilineText),
                 ("version", BasicType::Text),
                 ("source", BasicType::Text),
             ],

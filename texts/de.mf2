@@ -1,0 +1,40 @@
+# Wörter des Katalog-Moduls (Unicode MessageFormat 2): ein Eintrag je Kennung des Typkatalogs (types.bin) und je Wort von commands.json.
+# Quelle der Wahrheit; `fs-release pack-texts` packt sie.
+catalog = Katalog
+# Felder der Quellen und Einträge
+catalog.label = Name
+catalog.url = Adresse
+catalog.state = Zustand
+catalog.reference = Mitgeliefert
+catalog.summary = Kurzbeschreibung
+catalog.description = Beschreibung
+catalog.version = Version
+catalog.source = Quelle
+# Felder eines Angebots (AppStream)
+catalog.parent = Gehört zu
+catalog.part = Teil
+catalog.name = Paketname
+catalog.title = Titel
+catalog.order = Reihenfolge
+catalog.serial = Seriennummer
+catalog.catalog = Katalog
+catalog.vouched = Verbürgt durch
+catalog.date = Datum
+catalog.development = Entwicklungsstand
+catalog.target = Zielsystem
+catalog.digest = Prüfsumme
+catalog.size = Größe
+catalog.installed-size = Größe installiert
+catalog.signature-kind = Art der Signatur
+catalog.signature-url = Adresse der Signatur
+catalog.destination = Zielort
+catalog.compare = Vergleich
+catalog.value = Wert
+# Befehle und ihre Angaben
+catalog.cmd.source-add = Quelle hinzufügen
+catalog.cmd.source-enable = Quelle ein- oder ausschalten
+catalog.cmd.source-remove = Quelle entfernen
+catalog.cmd.source-refresh = Quelle neu lesen
+catalog.param.id = Kurzname
+catalog.param.url = Adresse
+catalog.param.enabled = Eingeschaltet

@@ -1,0 +1,24 @@
+//! The long text an entry shows on its own page.
+//!
+//! Pattern: Value Object - read from a software offer (`AppStream` `<description/>`), in the same language choice as its title
+//! and summary; an entry of another kind has none here.
+
+use fs_kernel_catalogs::Entry;
+use fs_kernel_catalogs::software::Offer;
+use fs_types::BasicValue;
+
+/// The description of one entry, if its kind has one.
+pub(crate) struct EntryDescription(String);
+
+impl EntryDescription {
+    pub(crate) fn of(entry: &dyn Entry) -> Self {
+        let offer = entry.as_any().downcast_ref::<Offer>();
+        let text = offer.and_then(|o| o.description.pick(&[]));
+        Self(text.map(BasicValue::canonical).unwrap_or_default())
+    }
+
+    /// The wire edge: empty when there is none.
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+}

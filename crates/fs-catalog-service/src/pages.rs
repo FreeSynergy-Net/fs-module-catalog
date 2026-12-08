@@ -14,6 +14,7 @@ use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_module_catalog::SourceRepository;
 
 use crate::core::Shelf;
+use crate::description::EntryDescription;
 use crate::handlers::{offered_on, offered_on_list};
 use crate::ids::{entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
@@ -46,6 +47,19 @@ fn entry_view(source: &SourceId, entry: &dyn Entry) -> RecordView {
             Value::new("source", &source.0),
         ],
     )
+}
+
+/// The record of one entry on its own page: the row and the long text, which no list carries.
+async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
+    let accepted = shelf.accepted.read().await;
+    accepted.iter().find_map(|(source, held)| {
+        let mut all = held.entries().iter();
+        let entry = all.find(|e| entry_record(source, &e.id()) == id)?;
+        let mut record = entry_view(source, entry.as_ref());
+        let text = EntryDescription::of(entry.as_ref());
+        record.values.push(Value::new("description", text.as_str()));
+        Some(record)
+    })
 }
 
 /// One source as a record of the type `CatalogSource`, with the commands offered on it.
@@ -140,11 +154,13 @@ impl Drawn for One {
     fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
         Box::pin(async move {
             // The id says which list holds it (`ids.rs`).
-            let all = match source_of_record(&query.scope) {
-                Some(_) => sources(shelf).await?,
-                None => entries(shelf).await,
+            let one = match source_of_record(&query.scope) {
+                Some(_) => {
+                    let all = sources(shelf).await?;
+                    all.into_iter().find(|r| r.id == query.scope)
+                }
+                None => one_entry(shelf, &query.scope).await,
             };
-            let one = all.into_iter().find(|r| r.id == query.scope);
             let mut page = Page::default();
             page.records = one.into_iter().collect();
             Ok(page)

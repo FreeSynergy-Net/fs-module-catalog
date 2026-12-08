@@ -27,14 +27,21 @@
     "version": "1.2.0",
     "type": "CatalogEntry",
     "map": {
-      "records": "CatalogEntry",
-      "label": "label"
+      "item": "CatalogEntry",
+      "label": "label",
+      "summary": "summary",
+      "fields": [
+        "description",
+        "version",
+        "source"
+      ]
     },
     "fields": {
       "label": "text",
       "summary": "text",
       "version": "text",
-      "source": "text"
+      "source": "text",
+      "description": "text"
     }
   },
   {
@@ -116,8 +123,13 @@
     "version": "1.2.0",
     "type": "CatalogSource",
     "map": {
-      "records": "CatalogSource",
-      "label": "label"
+      "item": "CatalogSource",
+      "label": "label",
+      "fields": [
+        "url",
+        "state",
+        "reference"
+      ]
     },
     "fields": {
       "label": "text",

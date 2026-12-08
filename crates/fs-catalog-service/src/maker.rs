@@ -9,11 +9,8 @@ use std::pin::Pin;
 use fs_interfaces::object::Keyed;
 use fs_rpc::{CatalogFile, Made, Maker, Start};
 
-const CATALOG: &[CatalogFile] = &[
-    CatalogFile::new("commands.json", crate::core::COMMANDS.as_bytes()),
-    CatalogFile::new("forms.json", include_bytes!("../data/forms.json")),
-    CatalogFile::new("types.bin", include_bytes!("../data/types.bin")),
-];
+/// The files of an installed module, with its packed words. The list is generated (`tests/packed_texts.rs`).
+const CATALOG: &[CatalogFile] = &include!("../data/catalog.rs");
 
 /// The maker of the module `catalog`.
 #[derive(Clone, Copy, Debug, Default)]
