@@ -41,7 +41,7 @@ pub use git::{GitDelivery, KeptDelivery, clone_catalog};
 pub use limits::{Bytes, CloneLimits};
 pub use list::SourceList;
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};
-pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, ReadRefusal};
+pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, Expiry, ReadRefusal};
 pub use screenshot::{Withheld, showable};
 pub use source::{REFERENCE_ID, REFERENCE_URL, SourceError, SourceRepository, reference_source};
 pub use trust_tuf::{TUF, Tuf};

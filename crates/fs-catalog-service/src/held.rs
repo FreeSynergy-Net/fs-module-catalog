@@ -3,9 +3,11 @@
 //! Pattern: Value Object. Only [`Held::of`] makes one, from an `Accepted` of the one reading flow: there is no second
 //! store and nothing unverified in here.
 
+use std::time::SystemTime;
+
 use fs_kernel_catalogs::software::{Offer, Provenance, TrustName};
 use fs_kernel_catalogs::{Entry, Source};
-use fs_module_catalog::Accepted;
+use fs_module_catalog::{Accepted, Expiry};
 
 /// The accepted catalog of one source.
 pub(crate) struct Held {
@@ -13,6 +15,7 @@ pub(crate) struct Held {
     /// `None`: someone vouched under a name that cannot travel; then nothing of it is offered.
     provenance: Option<Provenance>,
     entries: Vec<Box<dyn Entry>>,
+    expires: Expiry,
 }
 
 impl Held {
@@ -26,6 +29,7 @@ impl Held {
             source,
             provenance,
             entries: accepted.entries,
+            expires: accepted.expires,
         })
     }
 
@@ -34,9 +38,12 @@ impl Held {
         &self.entries
     }
 
-    /// Where the offers of this catalog come from, if it is still the catalog of `source` as the list holds it now.
-    pub(crate) fn vouches_for(&self, source: &Source) -> Option<&Provenance> {
-        self.provenance.as_ref().filter(|_| &self.source == source)
+    /// Where the offers of this catalog come from, if it is still the catalog of `source` as the list holds it now
+    /// and the file has not expired at `now` (freeze attack: refreshes that fail must not keep an old file alive).
+    pub(crate) fn vouches_for(&self, source: &Source, now: SystemTime) -> Option<&Provenance> {
+        self.provenance
+            .as_ref()
+            .filter(|_| &self.source == source && !self.expires.passed(now))
     }
 
     /// The software offers among the entries, in the order of the file.

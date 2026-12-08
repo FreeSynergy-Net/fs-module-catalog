@@ -1,5 +1,7 @@
 //! Pattern: Template method – the ONE way a signed catalog is read; delivery, format, trust and memory are the objects in it.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use fs_kernel_catalogs::{
     CatalogError, Claims, Entry, Exchange, Fetched, Floor, Seen, Skipped, Source, SourceTrust,
     TrustRefusal, Vouched, freshness,
@@ -14,6 +16,28 @@ use crate::memory::{MemoryError, SerialMemory};
 /// The largest catalog file read when nothing else is set.
 pub const DEFAULT_MAX_BYTES: usize = 8 * 1024 * 1024;
 
+/// Pattern: Value Object - until when a catalog file says it is valid. Whoever keeps an accepted file asks this again
+/// each time it hands something out of it: a file that was fresh when it was read does not stay fresh.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Expiry(Option<u64>);
+
+impl Expiry {
+    /// What the file claims; a format without an expiry never passes.
+    #[must_use]
+    pub fn of(claims: Claims) -> Self {
+        Self(claims.expires)
+    }
+
+    /// Whether it is over at `now`: the rule of `freshness`. A `now` before 1970 counts as over.
+    #[must_use]
+    pub fn passed(self, now: SystemTime) -> bool {
+        self.0.is_some_and(|end| {
+            now.duration_since(UNIX_EPOCH)
+                .map_or(true, |since| end <= since.as_secs())
+        })
+    }
+}
+
 /// A catalog that was believed and read.
 pub struct Accepted {
     /// Its entries.
@@ -25,6 +49,8 @@ pub struct Accepted {
     /// A note: the memory held this serial for the source without a hash. Such a record is no floor, so the source
     /// counted as first contact (or only its records with a hash counted). The record is replaced by this read.
     pub unhashed: Option<u64>,
+    /// Until when the file is valid.
+    pub expires: Expiry,
 }
 
 /// Why a catalog was not read. Nothing was remembered.
@@ -165,6 +191,7 @@ impl CatalogReader {
             skipped: reading.skipped,
             vouched,
             unhashed: remembered.unhashed,
+            expires: Expiry::of(claims),
         })
     }
 

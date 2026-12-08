@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- SECURITY: an expired catalog is no longer offered by a running module (`Accepted::expires`); it counts as not read.
 - Offers for an installer module (CO-4): kind `SoftwareOffer` (published), form `offer@1.0.0` from accepted catalogs only; the kept clone is read back at start. BREAK: the record ids of sources and entries now start with `source:` and `entry:`.
 
 - A clone has limits (`CloneLimits`: 2 minutes, 64 MiB on the disk). `source.refresh` refuses a switched-off source (422).
@@ -19,6 +20,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- SICHERHEIT: ein abgelaufener catalog wird von einem laufenden module nicht mehr angeboten (`Accepted::expires`); er gilt als nicht gelesen.
 - Ein clone hat Grenzen (`CloneLimits`: 2 Minuten, 64 MiB auf der Platte). `source.refresh` lehnt eine ausgeschaltete Quelle ab (422).
 - Neues crate `fs-catalog-service` (PK-6): das module catalog auf dem module kit. Formen `rows` (scope `source` oder `entry`, Suche `catalog.search`) und `single-record`; Befehle `source.add`, `source.enable`, `source.remove`, `source.refresh`, alle nur für eine Person; Quellen und Rollback-Grenzen als ActivityStreams-2-Objekte; `build(start)` und `maker()`. Noch nicht: Import der alten `sources.toml`/`serials.toml`.
 - Die Regeln der Quellenliste sind `SourceList` (auch von `FileSources` benutzt); `AddressKey` und `HeldFloor` geben einem Lesevorgang die Grenze aus einer anderen Ablage.

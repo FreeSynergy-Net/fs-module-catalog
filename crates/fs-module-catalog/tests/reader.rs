@@ -101,6 +101,9 @@ fn what_the_format_left_out_reaches_the_caller() {
         .read(&reference_source(), "fake", 50)
         .unwrap();
     assert_eq!(accepted.skipped.len(), 1);
+    // The expiry of the file travels with it: over at its second, not before.
+    let at = |second| std::time::UNIX_EPOCH + std::time::Duration::from_secs(second);
+    assert!(!accepted.expires.passed(at(99)) && accepted.expires.passed(at(100)));
     assert_eq!(accepted.vouched[0].by_key(), "first");
 }
 

@@ -4,12 +4,13 @@
 //! `Drawn`. The door builds the tree. Which source answers is decided here (Tell, don't ask):
 //! `<package>/<source>` is that source's offer; `<package>` is the one of the first enabled source in list order that
 //! holds it - and as soon as an enabled source in that order is not read, no later one is taken, because the unread one
-//! might hold the package.
+//! might hold the package. A source whose accepted file has expired counts as not read.
 //!
 //! Records keep the order of the mapper (releases newest first); nothing here sorts. Nothing is listed as hidden: a
 //! channel without a value is simply not there.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::SystemTime;
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{Node, Reply};
@@ -99,11 +100,13 @@ impl Shelved {
         flatten(node, None, &mut self.records);
     }
 
-    /// The offers of `list` (in its order) out of what is `accepted`; `None` while no enabled source is read.
+    /// The offers of `list` (in its order) out of what is `accepted`; `None` while no enabled source is read
+    /// and unexpired at `now`.
     pub(crate) fn of(
         list: &[Source],
         accepted: &BTreeMap<SourceId, Held>,
         order: &OrderKey,
+        now: SystemTime,
     ) -> Option<Self> {
         let mut out = Self {
             records: Vec::new(),
@@ -115,7 +118,8 @@ impl Shelved {
         let (mut read, mut every_one_before) = (false, true);
         for source in list.iter().filter(|s| s.enabled) {
             let held = accepted.get(&source.id);
-            let Some((held, from)) = held.and_then(|h| Some((h, h.vouches_for(source)?))) else {
+            let Some((held, from)) = held.and_then(|h| Some((h, h.vouches_for(source, now)?)))
+            else {
                 every_one_before = false;
                 state.push_str(&format!("{}\n", source.id.0));
                 continue;
@@ -191,7 +195,8 @@ impl Shelf {
     pub(crate) async fn offers(&self) -> Result<Option<Shelved>, Refusal> {
         let list = self.records.list().await?.list();
         let accepted = self.accepted.read().await;
-        Ok(Shelved::of(&list, &accepted, &self.reading.order()))
+        let now = self.reading.now();
+        Ok(Shelved::of(&list, &accepted, &self.reading.order(), now))
     }
 }
 

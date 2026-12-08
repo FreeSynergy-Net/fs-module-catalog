@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, CatalogKinds, Reading, Records, door};
@@ -17,12 +18,12 @@ use fs_kernel_catalogs::software::{
     ByLink, OFFER_FORM, OFFER_KIND, OfferRef, OfferRefusal, Offers, PackageName,
 };
 use fs_kernel_catalogs::{
-    Exchange, Fetched, Source, SourceId, SourceTrust, TrustRefusal, Vouched, conformance,
+    Claims, Exchange, Fetched, Source, SourceId, SourceTrust, TrustRefusal, Vouched, conformance,
 };
 use fs_kernel_registry::Keyed;
 use fs_kernel_rights::{KeptRecord, KindSet, RecordKinds, check_record_kinds};
 use fs_kernel_signing::Digest;
-use fs_module_catalog::{Accepted, HeldFloor};
+use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::{Caller, Made, OsUserIsPerson, ProviderName, Reader, Start, own_user_id};
 use fs_types::{BasicValue as _, CheckedName, KindName, PersonArt, PersonRef, Reference};
@@ -75,25 +76,41 @@ fn accepted(serial: u64, text: &str) -> Accepted {
         skipped: reading.skipped,
         vouched: vec![vouched],
         unhashed: None,
+        expires: Expiry::default(),
     }
 }
 
 /// Serves one file per source; what it read is also what is "kept".
 #[derive(Default)]
-struct Fake(Mutex<BTreeMap<String, (u64, String)>>);
+struct Fake {
+    files: Mutex<BTreeMap<String, (u64, String)>>,
+    /// Until when the file of a source says it is valid, in seconds.
+    ends: Mutex<BTreeMap<String, u64>>,
+    /// The clock of the module, in seconds.
+    now: Mutex<u64>,
+}
 
 impl Fake {
     fn serves(&self, source: &str, serial: u64, packages: &[&str]) {
         let kept = (serial, file(serial, packages));
-        self.0.lock().unwrap().insert(source.to_owned(), kept);
+        self.files.lock().unwrap().insert(source.to_owned(), kept);
     }
 }
 
 impl Reading for Fake {
     fn read(&self, source: &Source, _: HeldFloor) -> Result<Accepted, String> {
-        let files = self.0.lock().unwrap();
+        let files = self.files.lock().unwrap();
         let (serial, text) = files.get(&source.id.0).ok_or("no file")?;
-        Ok(accepted(*serial, text))
+        let mut accepted = accepted(*serial, text);
+        accepted.expires = Expiry::of(Claims {
+            serial: *serial,
+            expires: self.ends.lock().unwrap().get(&source.id.0).copied(),
+        });
+        Ok(accepted)
+    }
+
+    fn now(&self) -> SystemTime {
+        UNIX_EPOCH + Duration::from_secs(*self.now.lock().unwrap())
     }
 
     fn kept(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
@@ -267,6 +284,33 @@ fn a_neighbour_sees_offers_only_and_no_id_is_of_two_kinds() {
             .send(Command::new("CatalogSource", "Delete", "source.remove"))
             .await;
         assert!(sent.is_err());
+    });
+}
+
+#[test]
+fn an_expired_catalog_is_not_served_by_a_running_module() {
+    run(async |dir, fake| {
+        let (own, reader) = started(dir, fake.clone()).await;
+        let offers = ByLink::new(reader);
+        with_two(own.as_ref(), &fake).await;
+        for (source, end) in [(REFERENCE, 100), (OTHER, 200)] {
+            fake.ends.lock().unwrap().insert(source.to_owned(), end);
+            send(own.as_ref(), "source.refresh", &[("id", source)]).await;
+        }
+        *fake.now.lock().unwrap() = 99;
+        let first = from(&offers, &any("app")).await;
+        assert_eq!(first.as_deref(), Ok(REFERENCE));
+
+        *fake.now.lock().unwrap() = 100;
+        for asked in [any("app"), of(REFERENCE, "app")] {
+            let gone = from(&offers, &asked).await;
+            assert_eq!(gone, Err(OfferRefusal::Unknown));
+        }
+        assert_eq!(from(&offers, &of(OTHER, "app")).await.as_deref(), Ok(OTHER));
+
+        *fake.now.lock().unwrap() = 200;
+        let nothing = from(&offers, &of(OTHER, "app")).await;
+        assert_eq!(nothing, Err(OfferRefusal::NotRead));
     });
 }
 

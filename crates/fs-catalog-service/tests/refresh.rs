@@ -13,7 +13,7 @@ use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::{Entry, EntryId, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Digest;
-use fs_module_catalog::{Accepted, HeldFloor, SerialMemory};
+use fs_module_catalog::{Accepted, Expiry, HeldFloor, SerialMemory};
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, OsUserIsPerson, Start, own_user_id};
@@ -97,6 +97,7 @@ impl Reading for Fake {
             skipped: Vec::new(),
             vouched: vec![Vouched::by(&Trust, serial, Digest::of(bytes.as_bytes()))],
             unhashed: None,
+            expires: Expiry::default(),
         })
     }
 }

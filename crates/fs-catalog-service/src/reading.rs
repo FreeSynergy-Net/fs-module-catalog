@@ -33,6 +33,11 @@ pub trait Reading: Send + Sync {
         Err("nothing is kept".to_owned())
     }
 
+    /// The time a file is judged by, when it is read and when it is served.
+    fn now(&self) -> SystemTime {
+        SystemTime::now()
+    }
+
     /// The version order of the catalogs this reads.
     fn order(&self) -> OrderKey {
         OrderKey::new(APPSTREAM).expect("a constant plain name")
@@ -77,7 +82,8 @@ impl SignedReading {
             .register(Box::new(format))
             .map_err(|e| format!("{e:?}"))?;
         let delivery = made(GitDelivery::new(&self.data).with_catalog(&key, CATALOG_FILE));
-        let now = SystemTime::now()
+        let now = self
+            .now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| e.to_string())?
             .as_secs();
