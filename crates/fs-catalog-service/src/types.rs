@@ -1,6 +1,6 @@
 //! The types of the module.
 //!
-//! Pattern: Registry (`TypeRegistry`), written to `data/types.bin` by its own `catalog_file`.
+//! Pattern: Registry (`TypeRegistry`), written to `catalog/types.bin` by its own `catalog_file`.
 
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
 use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};

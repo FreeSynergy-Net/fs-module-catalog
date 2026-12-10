@@ -1,4 +1,4 @@
-//! The catalog module behind `fs_rpc::Guarded`: the forms of `pages.rs`, the commands of `data/commands.json`.
+//! The catalog module behind `fs_rpc::Guarded`: the forms of `pages.rs`, the commands of `catalog/commands.json`.
 //!
 //! Pattern: Strategy (the `Parts` of one module for `fs_rpc::handled::Handled`). Rights are the answer of
 //! `OwnerOnly`, asked and enforced by the door. Deviation: nothing can be taken back (a revert would add or enable a
@@ -33,9 +33,9 @@ use crate::reading::Reading;
 use crate::records::Records;
 
 /// The declaration file of the module.
-pub(crate) const COMMANDS: &str = include_str!("../data/commands.json");
+pub(crate) const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 
-/// The kinds a neighbour module may read: what `data/commands.json` marks `published`.
+/// The kinds a neighbour module may read: what `catalog/commands.json` marks `published`.
 ///
 /// # Panics
 /// Only if the compiled-in declaration is broken, which a test holds.

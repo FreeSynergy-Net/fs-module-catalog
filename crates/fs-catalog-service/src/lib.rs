@@ -1,7 +1,7 @@
 //! `fs-catalog-service`: the module catalog behind the module kit. Its ONE responsibility: the sources and the entries
 //! of the catalogs as forms, the offers of the accepted catalogs for a neighbour module, and the commands `source.add`, `source.enable`, `source.remove`, `source.refresh`.
 //!
-//! Every command is for a person only (`human_only` in `data/commands.json`, enforced by the door) and only for the
+//! Every command is for a person only (`human_only` in `catalog/commands.json`, enforced by the door) and only for the
 //! owner (`OwnerOnly`). Reading a catalog is the ONE flow of `fs-module-catalog`; nothing here believes a file.
 //!
 //! Not here: trust and fetching (`fs-module-catalog`), the file format (`fs-catalog-appstream`), installing.

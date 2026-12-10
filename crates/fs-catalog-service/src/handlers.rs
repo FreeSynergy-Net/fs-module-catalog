@@ -1,7 +1,7 @@
 //! The commands on the sources, one object each.
 //!
 //! Pattern: Command (handler) in a Registry. A new command is a new object and one line of [`handlers`] (plus its entry
-//! in `data/commands.json`). The rules of the list stay in `SourceList`; the trust rules in the reading.
+//! in `catalog/commands.json`). The rules of the list stay in `SourceList`; the trust rules in the reading.
 
 use std::collections::BTreeMap;
 
