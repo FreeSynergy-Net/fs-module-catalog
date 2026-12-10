@@ -111,7 +111,10 @@ pub(crate) fn identity_of(text: &str) -> String {
 
 fn older_spelling(text: &str) -> Option<Url> {
     if text.starts_with('/') {
-        return Url::from_file_path(text).ok();
+        // Not `Url::from_file_path`: on Windows a path without a drive letter is no absolute path, but a leading slash is a file address everywhere.
+        let mut url = Url::parse("file:///").ok()?;
+        url.set_path(text);
+        return Some(url);
     }
     let git = gix::url::parse(text.into()).ok()?;
     if git.scheme != gix::url::Scheme::Ssh || text.contains("://") {
