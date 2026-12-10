@@ -5,7 +5,7 @@
 
 use fs_kernel_catalogs::Entry;
 use fs_kernel_catalogs::software::Offer;
-use fs_types::{BasicValue, Language};
+use fs_types::{BasicValue, Language, LanguageChain};
 
 /// The description of one entry, if its kind has one.
 pub(crate) struct EntryDescription(String);
@@ -15,8 +15,13 @@ impl EntryDescription {
         let offer = entry.as_any().downcast_ref::<Offer>();
         // The question carries no language: the untranslated text, else English (AppStream: the untranslated one is English).
         let english: Vec<Language> = Language::parse("en").into_iter().collect();
-        let text = offer.and_then(|o| o.description.pick(&english));
-        Self(text.map(BasicValue::canonical).unwrap_or_default())
+        let shown = offer.map(|o| o.description.show(&LanguageChain::new(english)));
+        // Any other language is a fallback and no answer here.
+        let text = shown
+            .as_ref()
+            .filter(|s| s.fallback().is_none())
+            .and_then(|s| s.value());
+        Self(text.map(|text| text.canonical()).unwrap_or_default())
     }
 
     /// The wire edge: empty when there is none.
