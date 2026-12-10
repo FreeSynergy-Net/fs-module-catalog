@@ -2,6 +2,16 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.2.1
+
+### English
+
+- Fix: the fields `state` and `reference` of a source named the type word `flag`, which the host does not know; it refused the whole `forms.json` and showed the module as down (`host-notice-data-contract cause=basic`). The word is `bool`. New test `forms_words` checks every field type word against the known list.
+
+### Deutsch
+
+- Behoben: die Felder `state` und `reference` einer Quelle nannten das Typwort `flag`, das der Host nicht kennt; er wies die ganze `forms.json` ab und zeigte das Modul als ausgefallen. Das Wort ist `bool`. Neuer Test `forms_words` prüft jedes Feldtyp-Wort gegen die bekannte Liste.
+
 ## 0.2.0
 
 ### English
