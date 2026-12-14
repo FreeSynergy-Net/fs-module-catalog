@@ -2,6 +2,14 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.2.2
+
+### English
+
+- The catalog names its readers. fs-rpc 0.6.6 gives a neighbour module a read link only if the PUBLISHER lists it (`Guarded::readable_by`); a publisher that names nobody is read by nobody. The catalog now lists its readers as data (`crates/fs-catalog-service/data/readers.toml`, default: `packages`, the installer module that reads the offers) and sets the list after `publishes` (in 0.6.6 `publishes` starts a fresh list). The file refuses unknown keys. Pin: fs-rpc 0.6.6. New tests `readers`: a listed holder (`packages`) is read-linked, an unlisted holder (`group` and others) gets nothing, the default is exactly the list in the data.
+- Who must move: fs-module-catalog (this change: it is a publisher and must name its readers) and fs-module-packages (the reader; it is listed here, and must take fs-rpc 0.6.6 together with this release). A publisher that does not name its readers silently loses every neighbour read after taking fs-rpc 0.6.6; nothing fails loudly, the neighbours just see nothing.
+- AI help: written with Claude (Sonnet 5.5); the change was reviewed by AI (Opus advisor reviews) and tested by CI.
+
 ## 0.2.1
 
 ### English
