@@ -6,14 +6,14 @@ use std::process::ExitCode;
 
 use fs_catalog_service::CatalogModule;
 use fs_kernel_service_shell::{Words, serve_late};
-use fs_person_service::installation_owner_late;
+use fs_person_service::installation_source;
 
 fn main() -> ExitCode {
     let running = std::env::current_exe().unwrap_or_default();
     serve_late(
         CatalogModule,
         Words::from_env(),
-        installation_owner_late(&running),
+        installation_source(&running),
         std::io::stderr(),
     )
 }

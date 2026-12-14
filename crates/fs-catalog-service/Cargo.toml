@@ -29,7 +29,7 @@ fs-rpc = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
 fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
-fs-person-service = { version = "0.6.5", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-person-service = { version = "0.6.6", registry = "freesynergy", default-features = false, features = ["client"] }
 fs-interfaces = { version = "0.6.17", registry = "freesynergy" }
 fs-module = { version = "0.6.1", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
