@@ -1595,9 +1595,9 @@ dependencies = [
 
 [[package]]
 name = "fs-person"
-version = "0.6.5"
+version = "0.6.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "bb6fa07698ed8d51371e1699ffbd1abbfad536d0df3456d29276cfa38dc95039"
+checksum = "443d7d44659adf72d0cd180f2471ea51028655f972ce4bf3c591cb4196c16b77"
 dependencies = [
  "async-trait",
  "capnp",
@@ -1622,9 +1622,9 @@ dependencies = [
 
 [[package]]
 name = "fs-person-service"
-version = "0.6.5"
+version = "0.6.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "65ea348bcafaab959226fd37011ba0384d0af38ef04383b0d0d478f7c034d2fc"
+checksum = "15f9e6f0dea7053e17940afac88434f60ccdeed11cfd9e5f297369b2c6a406d3"
 dependencies = [
  "capnp",
  "capnp-rpc",
