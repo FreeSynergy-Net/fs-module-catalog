@@ -25,7 +25,7 @@ fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
 fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.6.1", registry = "freesynergy" }
+fs-rpc = { version = "0.6.6", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
 fs-kernel-service-shell = { version = "0.6.1", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
