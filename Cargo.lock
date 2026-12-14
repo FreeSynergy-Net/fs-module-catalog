@@ -1379,7 +1379,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
- "toml",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -1404,9 +1404,9 @@ source = "git+https://github.com/FreeSynergy-Net/fs-kernel-components?rev=777256
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.16"
+version = "0.6.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "6014901a67b23320bcd264351015a68225b93b7ae59888ce85aec780fcca8223"
+checksum = "6e2ca4813c6ba468540be1503ad04da1c78b881231b52defb585d9463dd33ef3"
 dependencies = [
  "capnp",
  "fs-kernel-decision",
@@ -1431,9 +1431,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.6.16"
+version = "0.6.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "81b1988ab96b599e1ba155cd73152b884eab18757d41233ee529112c452d3dc5"
+checksum = "0cd64c1b9fecbd098b58e0ae883784a83f29f88d7546943aceca63765fcad31f"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -1441,18 +1441,18 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.6.16"
+version = "0.6.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "cbd56917b506bab686ac378cc722238632991ebd1d38f4dfaf53a34662661898"
+checksum = "e7e4e1e9cfd3d89a80b4a14a424aa333d068e686e6a3f9457c3974b23f008d0a"
 dependencies = [
  "fs-kernel-registry",
 ]
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.16"
+version = "0.6.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "47a1feb64c1b4a5ced7c1d6e592e129d53cd755a0a0c06a758038c3db7f15ee8"
+checksum = "8490b1ff68187398538b758b36ebc1a0f09d8ce38ed9bf520df11cd372a20a73"
 
 [[package]]
 name = "fs-kernel-rights"
@@ -1481,14 +1481,18 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-service-shell"
-version = "0.6.1"
+version = "0.6.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4be2b1dda0b3ed5ee73217b657e90007f247facfc293b7c483d28fd3bc16059c"
+checksum = "56501f54abf241ff0c6c25c6f36dce894b655b7f08cf3c68bf1d455b3a3ced37"
 dependencies = [
+ "capnp",
  "fs-interfaces",
  "fs-rpc",
  "fs-types",
  "serde_json",
+ "tempfile",
+ "tokio",
+ "toml 0.8.23",
 ]
 
 [[package]]
@@ -1531,9 +1535,9 @@ dependencies = [
 
 [[package]]
 name = "fs-module"
-version = "0.6.1"
+version = "0.6.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "7c457fbb185f93170d5d67d6d00163b72466920f0c23c1787464805a2fd75153"
+checksum = "094b141b215ac7a87ed392a117ac8aab47affac846b752430479df2a9616f2c9"
 dependencies = [
  "fs-interfaces",
  "fs-types",
@@ -1552,7 +1556,7 @@ dependencies = [
  "percent-encoding",
  "serde",
  "tempfile",
- "toml",
+ "toml 0.9.12+spec-1.1.0",
  "url",
 ]
 
@@ -1591,9 +1595,9 @@ dependencies = [
 
 [[package]]
 name = "fs-person"
-version = "0.5.0"
+version = "0.6.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "3c407d322d4a987e354fb60cc94762527af4e0b18e8650a231679875b7921625"
+checksum = "bb6fa07698ed8d51371e1699ffbd1abbfad536d0df3456d29276cfa38dc95039"
 dependencies = [
  "async-trait",
  "capnp",
@@ -1618,13 +1622,15 @@ dependencies = [
 
 [[package]]
 name = "fs-person-service"
-version = "0.5.0"
+version = "0.6.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "b0a1466e8ea2dc58786e5a193f2b37ecb991ee47035f1914ce7b6adcf3f91e45"
+checksum = "65ea348bcafaab959226fd37011ba0384d0af38ef04383b0d0d478f7c034d2fc"
 dependencies = [
  "capnp",
  "capnp-rpc",
  "fs-interfaces",
+ "fs-kernel-rights",
+ "fs-kernel-service-kit",
  "fs-module",
  "fs-objects",
  "fs-person",
@@ -1632,14 +1638,15 @@ dependencies = [
  "fs-trusted-path",
  "fs-types",
  "tokio",
+ "toml 1.2.3+spec-1.1.0",
  "uuid",
 ]
 
 [[package]]
 name = "fs-rpc"
-version = "0.6.6"
+version = "0.6.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "53240325f9ea7dfca1ffa551530e7ae805930640962c9224c3083d42b54d55bf"
+checksum = "692b0332542e8fca83b494e5cbdc784ad8127290d6e5e0a1fe245cf6853e1731"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -4398,7 +4405,7 @@ version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f"
 dependencies = [
- "toml_edit",
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]
@@ -5010,6 +5017,15 @@ dependencies = [
 
 [[package]]
 name = "serde_spanned"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "serde_spanned"
 version = "1.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
@@ -5552,17 +5568,53 @@ dependencies = [
 
 [[package]]
 name = "toml"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
+dependencies = [
+ "serde",
+ "serde_spanned 0.6.9",
+ "toml_datetime 0.6.11",
+ "toml_edit 0.22.27",
+]
+
+[[package]]
+name = "toml"
 version = "0.9.12+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf92845e79fc2e2def6a5d828f0801e29a2f8acc037becc5ab08595c7d5e9863"
 dependencies = [
  "indexmap",
  "serde_core",
- "serde_spanned",
+ "serde_spanned 1.1.3",
  "toml_datetime 0.7.5+spec-1.1.0",
  "toml_parser",
  "toml_writer",
  "winnow 0.7.15",
+]
+
+[[package]]
+name = "toml"
+version = "1.2.3+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
+dependencies = [
+ "indexmap",
+ "serde_core",
+ "serde_spanned 1.1.3",
+ "toml_datetime 1.1.3+spec-1.1.0",
+ "toml_parser",
+ "toml_writer",
+ "winnow 1.0.5",
+]
+
+[[package]]
+name = "toml_datetime"
+version = "0.6.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -5581,6 +5633,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
 dependencies = [
  "serde_core",
+]
+
+[[package]]
+name = "toml_edit"
+version = "0.22.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_spanned 0.6.9",
+ "toml_datetime 0.6.11",
+ "winnow 0.7.15",
 ]
 
 [[package]]

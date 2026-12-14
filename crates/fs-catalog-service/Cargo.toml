@@ -25,12 +25,12 @@ fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
 fs-catalog-appstream = { git = "https://github.com/FreeSynergy-Net/fs-catalog-appstream", rev = "7bd711ef4d559c40d01b6f1b27fbc35e6e96f3c5" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.6.6", registry = "freesynergy" }
+fs-rpc = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.6.1", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.6.1", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.6.1", registry = "freesynergy" }
-fs-person-service = { version = "0.5", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.6.10", registry = "freesynergy" }
+fs-person-service = { version = "0.6.5", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-interfaces = { version = "0.6.17", registry = "freesynergy" }
 fs-module = { version = "0.6.1", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
 fs-types = { version = "0.1.3", registry = "freesynergy" }
@@ -43,6 +43,8 @@ name = "packed_texts"
 required-features = ["maker"]
 
 [dev-dependencies]
+# The rows NS1-NS11 of a module that waits for its owner (tests/waits_for_owner.rs).
+fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
 fs-components-mf2 = { git = "https://github.com/FreeSynergy-Net/fs-kernel-components", rev = "777256ff4c00ecdc749a7ca67257786a845875a7", default-features = false }
