@@ -21,6 +21,7 @@ mod maker;
 mod offers;
 mod once;
 mod pages;
+mod readers;
 mod reading;
 mod records;
 mod refresh;

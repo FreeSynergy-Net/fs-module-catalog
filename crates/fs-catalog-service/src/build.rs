@@ -48,7 +48,7 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<CatalogCore>>> {
 }
 
 /// The door over `core`: what is kept is read back first, and the published kinds are offered to the neighbours a
-/// composition root links to it (`Made::readable`).
+/// composition root links to it (`Made::readable`), to the readers the data names (`data/readers.toml`, `Made::readers`).
 ///
 /// # Errors
 /// A source list that cannot be read, or a declaration the door does not take.
@@ -59,5 +59,9 @@ pub async fn door(core: CatalogCore, ports: Ports) -> io::Result<Guarded<Handled
         .map_err(|r| io::Error::other(r.detail))?;
     let core = Handled::new(core).map_err(|r| io::Error::other(r.detail))?;
     let ports = ports.with_permits(NeighbourRead(NoPermits));
-    Ok(Guarded::new(core, ports).publishes(crate::core::published(), CatalogKinds))
+    // The list comes AFTER `publishes`: in fs-rpc 0.6.6 `publishes` starts a fresh list (nobody).
+    let readers = crate::readers::default_readers()?;
+    Ok(Guarded::new(core, ports)
+        .publishes(crate::core::published(), CatalogKinds)
+        .readable_by(readers))
 }
