@@ -37,14 +37,14 @@ fn run(test: impl AsyncFnOnce(&dyn Made)) {
 fn a_listed_holder_reads_the_published_kinds() {
     run(async |door| {
         assert!(door.readable().is_some(), "the catalog publishes");
-        assert!(door.readers().allows(&holder("group")));
+        assert!(door.readers().allows(&holder("packages")));
     });
 }
 
 #[test]
 fn an_unlisted_holder_gets_nothing() {
     run(async |door| {
-        for name in ["intruder", "person", "catalog", "setting"] {
+        for name in ["group", "intruder", "person", "catalog", "setting"] {
             assert!(!door.readers().allows(&holder(name)), "{name}");
         }
     });
@@ -54,6 +54,10 @@ fn an_unlisted_holder_gets_nothing() {
 fn the_default_is_nobody_who_is_not_listed() {
     run(async |door| {
         let listed: Vec<_> = door.readers().iter().map(ToString::to_string).collect();
-        assert_eq!(listed, ["group"], "exactly the data default, nobody else");
+        assert_eq!(
+            listed,
+            ["packages"],
+            "exactly the data default, nobody else"
+        );
     });
 }

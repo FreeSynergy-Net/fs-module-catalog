@@ -25,6 +25,9 @@ pub(crate) fn readers_of(text: &str) -> io::Result<ReaderList> {
     let table: toml::Table = text
         .parse()
         .map_err(|e: toml::de::Error| bad(&e.to_string()))?;
+    if let Some(key) = table.keys().find(|k| k.as_str() != "readers") {
+        return Err(bad(&format!("unknown key `{key}`")));
+    }
     let names = table
         .get("readers")
         .and_then(toml::Value::as_array)
@@ -47,10 +50,10 @@ mod tests {
     }
 
     #[test]
-    fn the_default_lists_the_group_module_and_nobody_else() {
+    fn the_default_lists_the_packages_module_and_nobody_else() {
         let list = default_readers().unwrap();
-        assert!(list.allows(&name("group")));
-        assert!(!list.allows(&name("intruder")));
+        assert!(list.allows(&name("packages")));
+        assert!(!list.allows(&name("group")));
         assert_eq!(list.iter().count(), 1);
     }
 
@@ -58,7 +61,7 @@ mod tests {
     fn an_empty_list_is_nobody() {
         let list = readers_of("readers = []").unwrap();
         assert!(list.is_empty());
-        assert!(!list.allows(&name("group")));
+        assert!(!list.allows(&name("packages")));
     }
 
     #[test]
@@ -66,7 +69,9 @@ mod tests {
         for text in [
             "",
             "readers = 3",
-            "readers = [\"group\", \"not a name\"]",
+            "readers = [\"packages\", \"not a name\"]",
+            "readers = []\nextra = 1",
+            "reader = [\"packages\"]",
             "readers = [1]",
             "x =",
         ] {
