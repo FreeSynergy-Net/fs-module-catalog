@@ -25,8 +25,8 @@ fn the_rules_of_the_contract_hold() {
         (&name("a.asc"), b"1234"),
         &name("absent"),
     );
-    assert!(report.failures.is_empty(), "{:?}", report.failures);
-    assert_eq!(report.checked, 4);
+    assert!(report.failures().is_empty(), "{:?}", report.failures());
+    assert_eq!(report.checked(), 4);
 }
 
 #[test]

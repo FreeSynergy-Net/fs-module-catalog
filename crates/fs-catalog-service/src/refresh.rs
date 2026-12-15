@@ -15,7 +15,7 @@ async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
     let list = at.shelf.records.list().await?.list();
     list.into_iter()
         .find(|s| &s.id == id)
-        .ok_or_else(|| Refusal::of("unknown-record", 404, "no such source"))
+        .ok_or_else(|| Refusal::from_wire("unknown-record", 404, "no such source", None))
 }
 
 /// Fetch without the write lock (a slow or hostile server must not keep the person from switching it off), then keep
@@ -25,7 +25,12 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
         let _one = at.shelf.writing.lock().await;
         let source = current(&at, &id).await?;
         if !Refresh.offered_on(&source) {
-            return Err(Refusal::of("rejected", 422, "the source is switched off"));
+            return Err(Refusal::from_wire(
+                "rejected",
+                422,
+                "the source is switched off",
+                None,
+            ));
         }
         let key = AddressKey::of(&source.url);
         let floor = HeldFloor::new(key.clone(), at.shelf.records.floor(&key).await?);
@@ -36,24 +41,31 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     // Network and Git block: never on the module's thread.
     let accepted = tokio::task::spawn_blocking(move || reading.read(&asked, floor))
         .await
-        .map_err(|e| Refusal::of("internal", 500, &e.to_string()))?
-        .map_err(|why| Refusal::of("rejected", 422, &why))?;
+        .map_err(|e| Refusal::from_wire("internal", 500, &e.to_string(), None))?
+        .map_err(|why| Refusal::from_wire("rejected", 422, &why, None))?;
     let proof = accepted
         .vouched
         .first()
-        .ok_or_else(|| Refusal::of("internal", 500, "accepted without proof"))?;
+        .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
     let _one = at.shelf.writing.lock().await;
     if current(&at, &id).await? != source {
-        return Err(Refusal::of("conflict", 409, "the source changed meanwhile"));
+        return Err(Refusal::from_wire(
+            "conflict",
+            409,
+            "the source changed meanwhile",
+            None,
+        ));
     }
     HeldFloor::new(key.clone(), at.shelf.records.floor(&key).await?)
         .remember(&source.url, proof.seen())
-        .map_err(|_| Refusal::of("conflict", 409, "a newer catalog was read meanwhile"))?;
+        .map_err(|_| {
+            Refusal::from_wire("conflict", 409, "a newer catalog was read meanwhile", None)
+        })?;
     // The floor first: entries are shown only when it is kept.
     at.shelf.records.raise(&at.by, &key, proof.seen()).await?;
     let count = accepted.entries.len();
     let held = Held::of(source, accepted)
-        .ok_or_else(|| Refusal::of("internal", 500, "accepted without proof"))?;
+        .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
     at.shelf.accepted.write().await.insert(id.clone(), held);
     // Said at once, not only when an installer is refused.
     let large = at.shelf.offers().await?.and_then(|o| o.too_large());

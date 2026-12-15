@@ -3,10 +3,12 @@
 //! Pattern: black-box test over the one `build`.
 #![cfg(unix)]
 
+use fs_types::contract_name::{CheckedName, CommandKey, KindName};
 use std::rc::Rc;
 
 use fs_catalog_service::build;
 use fs_interfaces::module::{PageQuery, StepRef, Value};
+use fs_interfaces::object::Keyed;
 use fs_interfaces::object::{Command, ConditionSpec, Dispatch};
 use fs_rpc::{ActorOfConnection, AllBots, Caller, OsUserIsPerson, Start, own_user_id};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
@@ -20,7 +22,11 @@ fn me() -> PersonRef {
 }
 
 fn command(key: &str, args: &[(&str, &str)]) -> Command {
-    let mut command = Command::new("CatalogSource", "Create", key);
+    let mut command = Command::new(
+        KindName::parse("CatalogSource").unwrap(),
+        "Create",
+        &CommandKey::parse(key).unwrap(),
+    );
     command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
     command
 }
@@ -68,10 +74,19 @@ fn a_person_changes_the_sources_and_searches_them() {
             let add = command("source.add", &[("id", id), ("url", bad)]);
             assert!(link.send(add).await.is_err(), "{id}");
         }
-        let all = link.page("", rows("source", None)).await.unwrap();
+        let all = link
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", None),
+            )
+            .await
+            .unwrap();
         assert_eq!(all.records.len(), 2);
         let found = link
-            .page("", rows("source", Some("EXAMPLE")))
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", Some("EXAMPLE")),
+            )
             .await
             .unwrap();
         assert_eq!(found.records.len(), 1);
@@ -81,14 +96,20 @@ fn a_person_changes_the_sources_and_searches_them() {
         // A disabled source is not read: the refusal comes before any network.
         let refresh = command("source.refresh", &[("id", "other")]);
         let refused = link.send(refresh).await.unwrap_err();
-        assert_eq!(refused.kind, "rejected", "{}", refused.detail);
+        assert_eq!(refused.kind().key(), "rejected", "{}", refused.detail());
 
         let reference = command("source.remove", &[("id", "freesynergy")]);
         assert!(link.send(reference).await.is_err());
         link.send(command("source.remove", &[("id", "other")]))
             .await
             .unwrap();
-        let left = link.page("", rows("source", None)).await.unwrap();
+        let left = link
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", None),
+            )
+            .await
+            .unwrap();
         assert_eq!(left.records.len(), 1);
     });
 }
@@ -109,7 +130,7 @@ fn a_bot_changes_nothing() {
             ("source.refresh", &[("id", "freesynergy")][..]),
         ] {
             let refused = link.send(command(key, args)).await.unwrap_err();
-            assert_eq!(refused.status, 403, "{key}: {}", refused.detail);
+            assert_eq!(refused.status().code(), 403, "{key}: {}", refused.detail());
         }
     });
 }
@@ -130,7 +151,13 @@ fn the_list_says_what_is_offered_and_each_source_for_itself() {
         link.send(add).await.unwrap();
         let off = command("source.enable", &[("id", "other"), ("enabled", "false")]);
         link.send(off).await.unwrap();
-        let page = link.page("", rows("source", None)).await.unwrap();
+        let page = link
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", None),
+            )
+            .await
+            .unwrap();
         assert_eq!(page.may, ["source.add"]);
         let may = |id: &str| {
             let one = page.records.iter().find(|r| r.id == id).unwrap();
@@ -166,13 +193,25 @@ fn a_repeated_step_does_not_run_twice() {
         link.send(gone).await.unwrap();
         // Removed since: the old step does not bring it back.
         assert_eq!(link.send(add()).await.unwrap().text, "repeated");
-        let left = link.page("", rows("source", None)).await.unwrap();
+        let left = link
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", None),
+            )
+            .await
+            .unwrap();
         assert_eq!(left.records.len(), 1);
         // The same step for another request is refused, never run.
         let other = [("id", "third"), ("url", "https://example.org/y")];
         let reused = link.send(stepped("source.add", &other, "1")).await;
-        assert_eq!(reused.unwrap_err().status, 422);
-        let left = link.page("", rows("source", None)).await.unwrap();
+        assert_eq!(reused.unwrap_err().status().code(), 422);
+        let left = link
+            .page(
+                &KindName::parse("CatalogSource").unwrap(),
+                rows("source", None),
+            )
+            .await
+            .unwrap();
         assert_eq!(left.records.len(), 1);
     });
 }

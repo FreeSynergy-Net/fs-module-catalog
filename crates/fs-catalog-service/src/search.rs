@@ -36,10 +36,20 @@ impl Keyed for Search {
 impl ConditionMaker for Search {
     fn make(&self, bound: &Bound, _: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         let [text] = bound.args() else {
-            return Err(Refusal::of("bad-arguments", 400, "one argument `text`"));
+            return Err(Refusal::from_wire(
+                "bad-arguments",
+                400,
+                "one argument `text`",
+                None,
+            ));
         };
         if text.path != "text" {
-            return Err(Refusal::of("bad-arguments", 400, "one argument `text`"));
+            return Err(Refusal::from_wire(
+                "bad-arguments",
+                400,
+                "one argument `text`",
+                None,
+            ));
         }
         let wanted = text.text.to_lowercase();
         let mut said = LOOKED_AT.iter().filter_map(|n| bound.fact(n)).peekable();

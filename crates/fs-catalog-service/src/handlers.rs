@@ -37,7 +37,12 @@ fn source_id(text: &str) -> Result<SourceId, Refusal> {
     if fits {
         Ok(SourceId(text.to_owned()))
     } else {
-        Err(Refusal::of("bad-arguments", 400, "an id is a-z, 0-9 and -"))
+        Err(Refusal::from_wire(
+            "bad-arguments",
+            400,
+            "an id is a-z, 0-9 and -",
+            None,
+        ))
     }
 }
 
@@ -46,19 +51,26 @@ fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, R
     let asked = &sent.command().what;
     let mut got = ARGS.text_args(&pairs(&asked.args), allowed).map_err(bad)?;
     if let Some(record) = &asked.record {
-        let id = source_of_record(record)
-            .ok_or_else(|| Refusal::of("bad-arguments", 400, "the record is no source"))?;
+        let id = source_of_record(record).ok_or_else(|| {
+            Refusal::from_wire("bad-arguments", 400, "the record is no source", None)
+        })?;
         if got.insert("id".to_owned(), id.to_owned()).is_some() {
-            return Err(Refusal::of(
+            return Err(Refusal::from_wire(
                 "bad-arguments",
                 400,
                 "the source is named twice",
+                None,
             ));
         }
     }
     // No compare-and-set in this module: refused, never ignored. The step is [`Once`]'s.
     if asked.expect.is_some() {
-        return Err(Refusal::of("unsupported", 501, "no expect here"));
+        return Err(Refusal::from_wire(
+            "unsupported",
+            501,
+            "no expect here",
+            None,
+        ));
     }
     Ok(got)
 }
@@ -75,10 +87,14 @@ async fn to_end(
     unit: &Unit,
     write: impl Future<Output = Result<Applied, Refusal>> + 'static,
 ) -> Result<Applied, Refusal> {
-    unit.underway
-        .run_to_end(write)
-        .await
-        .unwrap_or_else(|e| Err(Refusal::of("internal", 500, &format!("the write: {e}"))))
+    unit.underway.run_to_end(write).await.unwrap_or_else(|e| {
+        Err(Refusal::from_wire(
+            "internal",
+            500,
+            &format!("the write: {e}"),
+            None,
+        ))
+    })
 }
 
 /// `source.add`: a new source at an `https` address.
@@ -146,7 +162,8 @@ impl Handler<Unit> for Add {
                 list.add(&url, id.clone()).map_err(|e| refused(&e))?;
                 let all = list.list();
                 let new = all.iter().find(|s| s.id == id);
-                let new = new.ok_or_else(|| Refusal::of("internal", 500, "not added"))?;
+                let new =
+                    new.ok_or_else(|| Refusal::from_wire("internal", 500, "not added", None))?;
                 at.shelf.records.keep(&at.by, new).await?;
                 Ok(done(&id, "added"))
             })
@@ -170,7 +187,9 @@ impl Handler<Unit> for Enable {
             let on: bool = take(&mut got, "enabled")
                 .map_err(bad)?
                 .parse()
-                .map_err(|_| Refusal::of("bad-arguments", 400, "`enabled` is true or false"))?;
+                .map_err(|_| {
+                    Refusal::from_wire("bad-arguments", 400, "`enabled` is true or false", None)
+                })?;
             let at = unit.clone();
             to_end(unit, async move {
                 let _one = at.shelf.writing.lock().await;
@@ -178,7 +197,8 @@ impl Handler<Unit> for Enable {
                 list.set_enabled(&id, on).map_err(|e| refused(&e))?;
                 let all = list.list();
                 let now = all.iter().find(|s| s.id == id);
-                let now = now.ok_or_else(|| Refusal::of("internal", 500, "not found"))?;
+                let now =
+                    now.ok_or_else(|| Refusal::from_wire("internal", 500, "not found", None))?;
                 at.shelf.records.keep(&at.by, now).await?;
                 if !on {
                     at.shelf.accepted.write().await.remove(&id);

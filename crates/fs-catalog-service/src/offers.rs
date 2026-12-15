@@ -180,9 +180,14 @@ impl Shelved {
                 .cursor
                 .split_once('.')
                 .and_then(|(n, of)| Some((n.parse().ok()?, of)))
-                .ok_or_else(|| Refusal::of("bad-arguments", 400, "not a cursor"))?;
+                .ok_or_else(|| Refusal::from_wire("bad-arguments", 400, "not a cursor", None))?;
             if of != state {
-                return Err(Refusal::of("read-again", 503, "the catalog changed"));
+                return Err(Refusal::from_wire(
+                    "read-again",
+                    503,
+                    "the catalog changed",
+                    None,
+                ));
             }
             from
         };
@@ -217,7 +222,8 @@ pub(crate) struct OfferTree;
 impl Drawn for OfferTree {
     fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
         Box::pin(async move {
-            let not_read = || Refusal::of(REFUSED_NOT_READ, 503, "no catalog is read yet");
+            let not_read =
+                || Refusal::from_wire(REFUSED_NOT_READ, 503, "no catalog is read yet", None);
             shelf.offers().await?.ok_or_else(not_read)?.cut(query)
         })
     }

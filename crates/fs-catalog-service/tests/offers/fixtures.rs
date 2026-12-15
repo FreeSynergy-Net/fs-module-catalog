@@ -3,6 +3,7 @@
 //! Pattern: Test double (Fake `Reading`) and the one start of the module over a folder.
 #![allow(clippy::format_collect)] // the text of a fixture file
 
+use fs_types::contract_name::CommandKey;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::rc::Rc;
@@ -135,7 +136,7 @@ pub(crate) async fn started(dir: &Path, fake: Arc<Fake>) -> (Box<dyn Dispatch>, 
     let caller = Caller::new(own_user_id().unwrap(), None);
     let own = door.linked(door.ports().seat(&caller, None).map(Rc::new));
     let reads = KindSet::of([KindName::parse(OFFER_KIND).unwrap()]);
-    let holder = ProviderName::parse("test.packages").unwrap();
+    let holder = ProviderName::parse("packages").unwrap();
     let readable = Made::readable(&door).expect("the module publishes");
     (Box::new(own), readable.reader_for(&holder, &reads, &caller))
 }
@@ -150,7 +151,11 @@ pub(crate) fn run(test: impl AsyncFnOnce(&Path, Arc<Fake>)) {
 }
 
 pub(crate) async fn send(link: &dyn Dispatch, key: &str, args: &[(&str, &str)]) {
-    let mut command = Command::new("CatalogSource", "Update", key);
+    let mut command = Command::new(
+        KindName::parse("CatalogSource").unwrap(),
+        "Update",
+        &CommandKey::parse(key).unwrap(),
+    );
     command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
     link.send(command).await.unwrap();
 }

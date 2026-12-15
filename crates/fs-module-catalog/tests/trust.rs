@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, Exchange, Fetched, FileName, ProofFault, Proofs, Reading, Source,
-    SourceTrust, TrustRefusal, Vouched,
+    CatalogError, Claims, Entry, Exchange, Fetched, FileName, Memory, ProofFault, Proofs, Reading,
+    Source, SourceTrust, TrustRefusal, Vouched,
 };
 use fs_kernel_registry::{Keyed, Registry};
 use fs_module_catalog::{
@@ -65,7 +65,17 @@ fn beside(signature: Option<&[u8]>) -> Files {
 fn ask(trust: &dyn SourceTrust, proof: Option<&[u8]>) -> Result<Vouched, TrustRefusal> {
     let source = reference_source();
     let (name, files) = (catalog(), beside(proof));
-    trust.check(&Fetched::new(&source, &name, FIVE, claims(), today()).with_proofs(&files))
+    trust.check(
+        &Fetched::new(
+            &source,
+            &name,
+            FIVE,
+            claims(),
+            today(),
+            Memory::FirstContact,
+        )
+        .with_proofs(&files),
+    )
 }
 
 #[test]
@@ -136,7 +146,7 @@ fn read(
     CatalogReader::new(
         trust.objects,
         formats,
-        Box::new(Fixed(keys::sign(key, FIVE))),
+        Box::new(Fixed(keys::sign(key, FIVE, &["catalog"]))),
         Box::new(FileSerials::new(&dir.join("serials.toml"))),
     )
     .demanding(&trust.demand)

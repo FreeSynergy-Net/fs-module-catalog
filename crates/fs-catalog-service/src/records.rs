@@ -23,18 +23,23 @@ const MEDIA_TYPE: &str = "application/activity+json";
 const MOST: usize = 1000;
 
 fn broken(why: impl std::fmt::Display) -> Refusal {
-    Refusal::of("internal", 500, &why.to_string())
+    Refusal::from_wire("internal", 500, &why.to_string(), None)
 }
 
 /// What a refused source change is to the caller.
 pub(crate) fn refused(why: &SourceError) -> Refusal {
     match why {
-        SourceError::NotFound => Refusal::of("unknown-record", 404, "no such source"),
-        SourceError::Duplicate => Refusal::of("rejected", 422, "this id or address exists"),
-        SourceError::ReferenceSource => {
-            Refusal::of("rejected", 422, "the reference source is never removed")
+        SourceError::NotFound => Refusal::from_wire("unknown-record", 404, "no such source", None),
+        SourceError::Duplicate => {
+            Refusal::from_wire("rejected", 422, "this id or address exists", None)
         }
-        SourceError::Address(e) => Refusal::of("bad-arguments", 400, &e.to_string()),
+        SourceError::ReferenceSource => Refusal::from_wire(
+            "rejected",
+            422,
+            "the reference source is never removed",
+            None,
+        ),
+        SourceError::Address(e) => Refusal::from_wire("bad-arguments", 400, &e.to_string(), None),
     }
 }
 
@@ -129,12 +134,20 @@ impl Records {
             .map_err(broken)?
         {
             // The same step arrived twice at once: the second one does nothing further.
-            Outcome::Done(done) if done.replayed => {
-                Err(Refusal::of("conflict", 409, "this step already ran"))
-            }
+            Outcome::Done(done) if done.replayed => Err(Refusal::from_wire(
+                "conflict",
+                409,
+                "this step already ran",
+                None,
+            )),
             Outcome::Done(_) => Ok(()),
             Outcome::StepReused { .. } => Err(refusal_of(&step_reused())),
-            _ => Err(Refusal::of("conflict", 409, "changed meanwhile")),
+            _ => Err(Refusal::from_wire(
+                "conflict",
+                409,
+                "changed meanwhile",
+                None,
+            )),
         }
     }
 

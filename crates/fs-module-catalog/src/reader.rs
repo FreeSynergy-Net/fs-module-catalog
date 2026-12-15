@@ -3,7 +3,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, Exchange, Fetched, Floor, Seen, Skipped, Source, SourceTrust,
+    CatalogError, Claims, Entry, Exchange, Fetched, Seen, Skipped, Source, SourceTrust,
     TrustRefusal, Vouched, freshness,
 };
 use fs_kernel_registry::Registry;
@@ -11,7 +11,7 @@ use fs_kernel_signing::Digest;
 
 use crate::atomic::StoreError;
 use crate::delivery::{Delivered, Delivery};
-use crate::memory::{MemoryError, SerialMemory};
+use crate::memory::{MemoryError, SerialMemory, memory_of};
 
 /// The largest catalog file read when nothing else is set.
 pub const DEFAULT_MAX_BYTES: usize = 8 * 1024 * 1024;
@@ -169,7 +169,7 @@ impl CatalogReader {
             remembered.seen.as_ref(),
             now,
         )?;
-        let floor = remembered.seen.as_ref().map(Floor::from);
+        let floor = memory_of(remembered.seen.as_ref());
         freshness(claims, &digest, floor, now).map_err(ReadRefusal::Trust)?;
         // `demanded` is never empty, and every proof in `vouched` is for these bytes.
         let proof = vouched.first().ok_or(ReadRefusal::NoTrust(None))?;
@@ -224,11 +224,15 @@ fn ask(
     trusts
         .iter()
         .map(|trust| {
-            let mut fetched = Fetched::new(source, delivered.name, &delivered.file, claims, now)
-                .with_proofs(delivered.proofs);
-            if let Some(seen) = seen {
-                fetched = fetched.with_seen(seen);
-            }
+            let fetched = Fetched::new(
+                source,
+                delivered.name,
+                &delivered.file,
+                claims,
+                now,
+                memory_of(seen),
+            )
+            .with_proofs(delivered.proofs);
             let vouched = trust.check(&fetched).map_err(ReadRefusal::Trust)?;
             let fits = vouched.by_key() == trust.key()
                 && vouched.seen().serial == claims.serial

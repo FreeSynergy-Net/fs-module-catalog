@@ -139,7 +139,12 @@ impl ModuleRead for CatalogCore {
     }
 
     async fn blob(&self, _: &Context, _: &str, _: &str) -> Result<Blob, Refusal> {
-        Err(Refusal::of("unsupported", 501, "no file field"))
+        Err(Refusal::from_wire(
+            "unsupported",
+            501,
+            "no file field",
+            None,
+        ))
     }
 
     async fn changes(&self, _: &Context, _: ChangesQuery) -> Result<ChangePage, Refusal> {
@@ -165,7 +170,12 @@ impl Parts for CatalogCore {
     }
 
     async fn revert(&self, _: ClearedRevert<'_>, _: StepRef, _: Utc) -> Result<Applied, Refusal> {
-        Err(Refusal::of("not-revertible", 422, "run the command again"))
+        Err(Refusal::from_wire(
+            "not-revertible",
+            422,
+            "run the command again",
+            None,
+        ))
     }
 
     async fn command_of(&self, _: &Context, _: &str) -> Result<Option<String>, Refusal> {

@@ -13,6 +13,7 @@ use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::conformance;
 use fs_kernel_catalogs::software::{ByLink, OFFER_FORM, OFFER_KIND, OfferRefusal, Offers};
 use fs_kernel_rights::{KeptRecord, RecordKinds, check_record_kinds};
+use fs_types::contract_name::CommandKey;
 use fs_types::{CheckedName, KindName};
 
 #[test]
@@ -38,7 +39,7 @@ fn a_neighbour_reads_accepted_offers_whole_and_from_the_right_source() {
         let held = [any("app"), of(OTHER, "app"), of(REFERENCE, "app")];
         let absent = [any("nothing"), of(REFERENCE, "extra"), of("gone", "app")];
         let report = conformance::run_offers(&offers, &held, &absent).await;
-        assert!(report.failures.is_empty(), "{:?}", report.failures);
+        assert!(report.failures().is_empty(), "{:?}", report.failures());
 
         // Releases arrive newest first: 12 before 2, never sorted as text.
         let offered = offers.offer(&any("app")).await.unwrap();
@@ -65,7 +66,11 @@ fn a_neighbour_reads_accepted_offers_whole_and_from_the_right_source() {
         // The list shows the newest version, not the change mark of the entry.
         let mut query = fs_interfaces::module::PageQuery::default();
         "rows@1.0.0".clone_into(&mut query.form);
-        let listed = own.page("", query).await.unwrap().records;
+        let listed = own
+            .page(&KindName::parse(OFFER_KIND).unwrap(), query)
+            .await
+            .unwrap()
+            .records;
         let shown = listed[0].values.iter().find(|v| v.path == "version");
         assert_eq!(shown.map(|v| v.text.as_str()), Some("0.0.12"));
 
@@ -102,7 +107,10 @@ fn a_neighbour_sees_offers_only_and_no_id_is_of_two_kinds() {
             let mut query = PageQuery::default();
             form.clone_into(&mut query.form);
             scope.clone_into(&mut query.scope);
-            let page = own.page("", query.clone()).await.unwrap();
+            let page = own
+                .page(&KindName::parse(kind).unwrap(), query.clone())
+                .await
+                .unwrap();
             assert!(!page.records.is_empty() && page.next.is_empty(), "{kind}");
             for record in &page.records {
                 assert!(record.hidden.is_empty(), "{}", record.id);
@@ -110,7 +118,10 @@ fn a_neighbour_sees_offers_only_and_no_id_is_of_two_kinds() {
                 assert_eq!(CatalogKinds.kind_of(&record.id), Some(kind.clone()));
                 kept.push(KeptRecord::new(&record.id, kind));
             }
-            let seen = reader.page(OFFER_KIND, query).await.unwrap();
+            let seen = reader
+                .page(&KindName::parse(OFFER_KIND).unwrap(), query)
+                .await
+                .unwrap();
             let offers = kind == OFFER_KIND;
             assert_eq!(!seen.records.is_empty(), offers, "{kind}");
         }
@@ -121,7 +132,11 @@ fn a_neighbour_sees_offers_only_and_no_id_is_of_two_kinds() {
         ids.dedup();
         assert_eq!(ids.len(), all);
         let sent = reader
-            .send(Command::new("CatalogSource", "Delete", "source.remove"))
+            .send(Command::new(
+                KindName::parse("CatalogSource").unwrap(),
+                "Delete",
+                &CommandKey::parse("source.remove").unwrap(),
+            ))
             .await;
         assert!(sent.is_err());
     });
@@ -190,7 +205,10 @@ fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
         send(own.as_ref(), "source.refresh", &[("id", REFERENCE)]).await;
         let mut query = PageQuery::default();
         OFFER_FORM.clone_into(&mut query.form);
-        let page = own.page("", query).await.unwrap();
+        let page = own
+            .page(&KindName::parse(OFFER_KIND).unwrap(), query)
+            .await
+            .unwrap();
         let value = |r: &fs_interfaces::module::RecordView, path: &str| {
             r.values
                 .iter()

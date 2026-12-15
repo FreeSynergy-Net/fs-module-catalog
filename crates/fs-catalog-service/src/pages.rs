@@ -102,7 +102,7 @@ fn cut(all: Vec<RecordView>, query: &PageQuery) -> Result<Page, Refusal> {
         query
             .cursor
             .parse()
-            .map_err(|_| Refusal::of("bad-arguments", 400, "not a cursor"))?
+            .map_err(|_| Refusal::from_wire("bad-arguments", 400, "not a cursor", None))?
     };
     let most = match usize::try_from(query.limit) {
         Ok(0) | Err(_) => PAGE,
@@ -141,7 +141,12 @@ impl Drawn for Rows {
                     Ok(page)
                 }
                 "" | "entry" => cut(entries(shelf).await, query),
-                _ => Err(Refusal::of("unknown-scope", 404, "source or entry")),
+                _ => Err(Refusal::from_wire(
+                    "unknown-scope",
+                    404,
+                    "source or entry",
+                    None,
+                )),
             }
         })
     }

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_catalogs::{Claims, Floor, Seen, TrustRefusal, freshness};
+use fs_kernel_catalogs::{Claims, Memory, Seen, TrustRefusal, freshness};
 use fs_kernel_signing::Digest;
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,12 @@ pub enum MemoryError {
     Refused(TrustRefusal),
     /// The memory could not be read or written.
     Store(StoreError),
+}
+
+/// What the contract's rules are asked with: the last accepted file, or "first contact" when nothing was accepted yet.
+/// A store that cannot be read never gets here: it is a `StoreError` before.
+pub(crate) fn memory_of(seen: Option<&Seen>) -> Memory<'_> {
+    seen.map_or(Memory::FirstContact, Memory::from)
 }
 
 /// Pattern: Repository – the accepted serial and digest per source address.
@@ -131,9 +137,10 @@ impl SerialMemory for FileSerials {
         // The rule of the contract for serial and fork; the memory knows no expiry, so no time is asked.
         let claims = Claims {
             serial: seen.serial,
-            expires: None,
+            // The expiry was judged when the file was read; 0.7.0 refuses "no expiry", so the memory says "never".
+            expires: Some(u64::MAX),
         };
-        let floor = old.seen.as_ref().map(Floor::from);
+        let floor = memory_of(old.seen.as_ref());
         freshness(claims, &seen.digest, floor, 0).map_err(MemoryError::Refused)?;
         all.retain(|key, _| identity_of(key) != identity);
         all.insert(

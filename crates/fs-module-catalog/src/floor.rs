@@ -4,11 +4,11 @@
 use std::sync::Mutex;
 use std::sync::PoisonError;
 
-use fs_kernel_catalogs::{Claims, Floor, Seen, freshness};
+use fs_kernel_catalogs::{Claims, Seen, freshness};
 
 use crate::address::identity_of;
 use crate::atomic::StoreError;
-use crate::memory::{MemoryError, Remembered, SerialMemory};
+use crate::memory::{MemoryError, Remembered, SerialMemory, memory_of};
 
 /// The same for every spelling of one repository: the key a floor is kept under.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -70,9 +70,10 @@ impl SerialMemory for HeldFloor {
         let mut held = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
         let claims = Claims {
             serial: seen.serial,
-            expires: None,
+            // The expiry was judged when the file was read; 0.7.0 refuses "no expiry", so the memory says "never".
+            expires: Some(u64::MAX),
         };
-        let floor = held.as_ref().map(Floor::from);
+        let floor = memory_of(held.as_ref());
         freshness(claims, &seen.digest, floor, 0).map_err(MemoryError::Refused)?;
         *held = Some(seen.clone());
         Ok(())

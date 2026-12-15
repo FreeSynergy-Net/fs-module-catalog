@@ -56,8 +56,8 @@ pub async fn door(core: CatalogCore, ports: Ports) -> io::Result<Guarded<Handled
     core.shelf
         .restore()
         .await
-        .map_err(|r| io::Error::other(r.detail))?;
-    let core = Handled::new(core).map_err(|r| io::Error::other(r.detail))?;
+        .map_err(|r| io::Error::other(r.detail().to_owned()))?;
+    let core = Handled::new(core).map_err(|r| io::Error::other(r.detail().to_owned()))?;
     let ports = ports.with_permits(NeighbourRead(NoPermits));
     // The list comes AFTER `publishes`: in fs-rpc 0.6.6 `publishes` starts a fresh list (nobody).
     let readers = crate::readers::default_readers()?;

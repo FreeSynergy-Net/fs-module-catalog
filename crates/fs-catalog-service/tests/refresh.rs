@@ -3,6 +3,7 @@
 //! Pattern: Test double (Fake `Reading`) over the real records and the real door.
 #![cfg(unix)]
 
+use fs_types::contract_name::{CheckedName, CommandKey, KindName};
 use std::any::Any;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -111,7 +112,11 @@ fn me() -> PersonRef {
 }
 
 fn command(key: &str, args: &[(&str, &str)]) -> Command {
-    let mut command = Command::new("CatalogSource", "Update", key);
+    let mut command = Command::new(
+        KindName::parse("CatalogSource").unwrap(),
+        "Update",
+        &CommandKey::parse(key).unwrap(),
+    );
     command.what.args = args.iter().map(|(p, t)| Value::new(p, t)).collect();
     command
 }
@@ -127,7 +132,11 @@ fn enable(on: &str) -> Command {
 async fn entries(link: &dyn Dispatch) -> usize {
     let mut query = PageQuery::default();
     "rows@1.0.0".clone_into(&mut query.form);
-    link.page("", query).await.unwrap().records.len()
+    link.page(&KindName::parse("CatalogSource").unwrap(), query)
+        .await
+        .unwrap()
+        .records
+        .len()
 }
 
 fn run(test: impl AsyncFnOnce(&dyn Dispatch, &Fake)) {
@@ -166,7 +175,7 @@ fn a_disabled_source_is_not_fetched_and_shows_nothing() {
         assert_eq!(entries(link).await, 1);
         link.send(enable("false")).await.unwrap();
         let refused = link.send(refresh()).await.unwrap_err();
-        assert_eq!(refused.status, 422, "{}", refused.detail);
+        assert_eq!(refused.status().code(), 422, "{}", refused.detail());
         assert_eq!(fake.reads(), 1, "never asked");
         assert_eq!(entries(link).await, 0);
     });
@@ -185,7 +194,7 @@ fn a_source_switched_off_during_the_fetch_keeps_nothing() {
         };
         let (refreshed, ()) = tokio::join!(link.send(refresh()), meanwhile);
         let refused = refreshed.unwrap_err();
-        assert_eq!(refused.status, 409, "{}", refused.detail);
+        assert_eq!(refused.status().code(), 409, "{}", refused.detail());
         assert_eq!(entries(link).await, 0);
         link.send(enable("true")).await.unwrap();
         link.send(refresh()).await.unwrap();
@@ -209,7 +218,12 @@ fn a_rollback_or_fork_is_refused_also_after_remove_and_add() {
         for (serial, bytes) in [(6, "six"), (7, "another seven")] {
             fake.serves(serial, bytes);
             let refused = link.send(refresh()).await.unwrap_err();
-            assert_eq!(refused.status, 409, "{serial}: {}", refused.detail);
+            assert_eq!(
+                refused.status().code(),
+                409,
+                "{serial}: {}",
+                refused.detail()
+            );
             assert_eq!(entries(link).await, 0);
         }
         fake.serves(7, "seven");

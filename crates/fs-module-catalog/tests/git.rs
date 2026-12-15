@@ -72,7 +72,7 @@ fn the_catalog_and_its_proof_are_delivered_from_a_local_git_repo() {
                 (&name("catalog.xml.asc"), b"sig"),
                 &name("absent"),
             );
-            assert!(report.failures.is_empty(), "{:?}", report.failures);
+            assert!(report.failures().is_empty(), "{:?}", report.failures());
             // A link of the source that points out of the clone is a fault, never the file behind it.
             let link = got.proofs.proof(&name("link.xml"), 1024);
             assert!(matches!(link, Err(ProofFault::Failed(_))), "{link:?}");
