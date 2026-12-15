@@ -6,11 +6,12 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
-- Working version, only lightly tested, may change. Adopts the 0.7.0 contract line (a breaking step, so 0.2.3 becomes 0.7.0, the number of the line). Registry pins, no dev patch: fs-interfaces, fs-module, fs-rpc, fs-kernel-* (catalogs, registry, signing, rights, service-shell, service-kit) and fs-trusted-path 0.7.0, fs-person-service 0.7.0, test-only fs-components-mf2 and fs-components-words 0.8.1, all from the `freesynergy` registry. fs-signing-openpgp and fs-catalog-appstream are not served by the registry yet: they stay git pins, on the heads of their 0.7.0 ports (0.2.0). rust-version 1.89 -> 1.95.
+- Working version, only lightly tested, may change. Adopts the 0.7.0 contract line (a breaking step, so 0.2.3 becomes 0.7.0, the number of the line). Registry pins, no dev patch: fs-interfaces, fs-module, fs-rpc, fs-kernel-* (catalogs, registry, signing, rights, service-shell, service-kit) and fs-trusted-path 0.7.0, fs-person-service 0.7.0, fs-signing-openpgp 0.2.0, fs-catalog-appstream 0.2.0, test-only fs-components-mf2 and fs-components-words 0.8.1, all from the `freesynergy` registry (only the test-only packer fs-texts-pack stays a git pin: not served). rust-version 1.89 -> 1.95.
 - Behaviour: what the module remembers of a source is now the contract's `Memory` (first contact or the last accepted file); the memory itself takes no expiry, so it asks the freshness rule with "never expires" (the expiry is judged when the file is read). The neighbour read of the offers now needs the reader `packages` to be listed by the door, as the data already said (`readers.toml`).
 - Refusals are built with `Refusal::from_wire` (same words and statuses as before); a card is to move them to reasons (`Why`).
+- Changed (behaviour): missing serials read as first contact
 - Who must move: nobody.
-- AI help: Written with AI help (Claude Sonnet 5.5, worker).
+- AI help: Written with AI help, Claude Sonnet 5.5.
 
 ## 0.2.3
 

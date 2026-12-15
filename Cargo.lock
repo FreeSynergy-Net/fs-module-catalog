@@ -1344,7 +1344,8 @@ dependencies = [
 [[package]]
 name = "fs-catalog-appstream"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-catalog-appstream?rev=885015900ad7688a18f525980ca6325362b13771#885015900ad7688a18f525980ca6325362b13771"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "9b14875cc8c26eebde27ad666957042404a91ba1cf46a14b819ffe706dd64b72"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-signing",
@@ -1595,7 +1596,8 @@ dependencies = [
 [[package]]
 name = "fs-lib-signature"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-signature?rev=ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988#ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "1006a12401d11cdaf188be3e9d9821b87ed2ede4ff635bd37ce948951f7ce949"
 dependencies = [
  "pgp",
 ]
@@ -1742,7 +1744,8 @@ dependencies = [
 [[package]]
 name = "fs-signing-openpgp"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-signing-openpgp?rev=182464f787cca554540e52013c947a68830ac585#182464f787cca554540e52013c947a68830ac585"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "022172678c2512e229f973cffca3feb6e5f79e609c30119e8eb8e0161fd07e09"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
