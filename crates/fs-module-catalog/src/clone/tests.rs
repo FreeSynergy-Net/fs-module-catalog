@@ -167,7 +167,7 @@ fn only_old_folders_of_our_own_names_are_swept() {
     ] {
         fs::create_dir_all(sources.join(name)).unwrap();
     }
-    sweep_orphans(&sources, Duration::from_secs(3600));
+    sweep_orphans(&sources, Duration::from_hours(1));
     assert!(sources.join(".clone-tmp-1-2-3").exists(), "too young to go");
     sweep_orphans(&sources, Duration::ZERO);
     assert!(!sources.join(".clone-tmp-1-2-3").exists());

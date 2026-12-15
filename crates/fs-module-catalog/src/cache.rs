@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// How long a fetched catalog is reused in memory before it is fetched again (unless "refresh" was asked).
-pub const CATALOG_FRESH_FOR: Duration = Duration::from_secs(10 * 60);
+pub const CATALOG_FRESH_FOR: Duration = Duration::from_mins(10);
 
 /// An in-memory cache of read catalogs, per source address.
 #[derive(Debug)]

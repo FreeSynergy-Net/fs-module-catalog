@@ -18,7 +18,7 @@ use crate::address::Address;
 use crate::git::clone_catalog;
 
 /// A clone folder left behind by a process that was killed is removed when it is older than this.
-pub const ORPHAN_AFTER: Duration = Duration::from_secs(15 * 60);
+pub const ORPHAN_AFTER: Duration = Duration::from_mins(15);
 
 const TMP_PREFIX: &str = ".clone-tmp-";
 const OLD_PREFIX: &str = ".clone-old-";

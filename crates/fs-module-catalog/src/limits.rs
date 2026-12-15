@@ -30,7 +30,7 @@ pub struct CloneLimits {
 impl Default for CloneLimits {
     fn default() -> Self {
         Self {
-            deadline: Duration::from_secs(2 * 60),
+            deadline: Duration::from_mins(2),
             cap: Bytes(64 * 1024 * 1024),
         }
     }
