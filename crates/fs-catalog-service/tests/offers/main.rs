@@ -173,3 +173,44 @@ fn after_a_restart_only_the_file_of_the_floor_is_read_back() {
         }
     });
 }
+
+#[test]
+fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
+    // Pattern: Contract test - the offer page sends `package` typed `ref:Package`, the value is the offer's name.
+    use fs_types::BasicType;
+    let package = fs_catalog_service::type_registry()
+        .get(OFFER_KIND)
+        .and_then(|t| t.fields.iter().find(|f| f.name == "package").cloned())
+        .expect("the offer type has a `package` field");
+    assert_eq!(package.basic, BasicType::Reference);
+    assert_eq!(package.target, "Package");
+    run(async |dir, fake| {
+        let (own, _) = started(dir, fake.clone()).await;
+        with_two(own.as_ref(), &fake).await;
+        send(own.as_ref(), "source.refresh", &[("id", REFERENCE)]).await;
+        let mut query = PageQuery::default();
+        OFFER_FORM.clone_into(&mut query.form);
+        let page = own.page("", query).await.unwrap();
+        let value = |r: &fs_interfaces::module::RecordView, path: &str| {
+            r.values
+                .iter()
+                .find(|v| v.path == path)
+                .map(|v| v.text.clone())
+        };
+        let roots: Vec<_> = page
+            .records
+            .iter()
+            .filter(|r| value(r, "part").as_deref() == Some("offer"))
+            .collect();
+        assert!(roots.len() > 1, "the offers are listed");
+        for root in roots {
+            assert_eq!(value(root, "package"), value(root, "name"));
+            assert!(value(root, "package").is_some());
+        }
+        let others = page
+            .records
+            .iter()
+            .filter(|r| value(r, "part").as_deref() != Some("offer"));
+        assert!(others.into_iter().all(|r| value(r, "package").is_none()));
+    });
+}

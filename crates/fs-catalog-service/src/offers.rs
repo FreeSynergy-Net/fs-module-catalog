@@ -27,6 +27,7 @@ use fs_module_catalog::SourceRepository;
 use crate::core::Shelf;
 use crate::held::Held;
 use crate::pages::Drawn;
+use crate::types::PACKAGE_FIELD;
 
 /// The most records of one page: the door reads a tree in pages.
 const PAGE: usize = 1000;
@@ -83,6 +84,17 @@ fn flatten(node: Node, parent: Option<&str>, out: &mut Vec<RecordView>) {
     let mut record = RecordView::default();
     record.id = node.id;
     record.values = node.values;
+    if parent.is_none() {
+        // The root is the offer: its name is the package, typed for the install command (`ref:Package`).
+        let name = record
+            .values
+            .iter()
+            .find(|v| v.path == OfferField::NAME.as_str())
+            .map(|v| v.text.clone());
+        if let Some(name) = name {
+            record.values.push(Value::new(PACKAGE_FIELD, &name));
+        }
+    }
     if let Some(parent) = parent {
         record
             .values

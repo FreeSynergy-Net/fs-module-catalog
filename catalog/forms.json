@@ -71,7 +71,8 @@
       "destination": "destination",
       "url": "url",
       "compare": "compare",
-      "value": "value"
+      "value": "value",
+      "package": "package"
     },
     "fields": {
       "parent": "reference",
@@ -95,7 +96,8 @@
       "destination": "text",
       "url": "text",
       "compare": "text",
-      "value": "text"
+      "value": "text",
+      "package": "reference"
     }
   },
   {

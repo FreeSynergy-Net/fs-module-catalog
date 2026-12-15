@@ -30,6 +30,12 @@ fn field_name(channel: &str) -> String {
     name
 }
 
+/// The field that names the package of an offer for the install command: a typed reference to the type `Package`
+/// of the module that owns packages (the host joins the two; this module does not know it), value = the offer's name.
+pub(crate) const PACKAGE_FIELD: &str = "package";
+/// The type `PACKAGE_FIELD` points at (the contract type of the packages module).
+pub(crate) const PACKAGE_TYPE: &str = "Package";
+
 /// One record of an offer: its fields are the contract's channels, so they are named once.
 fn offer() -> TypeDescription {
     let numbers = [
@@ -37,7 +43,7 @@ fn offer() -> TypeDescription {
         OfferField::SIZE,
         OfferField::INSTALLED_SIZE,
     ];
-    OfferField::ALL.iter().fold(
+    let typed = OfferField::ALL.iter().fold(
         TypeDescription::new(OFFER_KIND, "catalog", "AppStream", "catalog"),
         |described, &field| {
             let basic = if field == OfferField::PARENT {
@@ -53,6 +59,12 @@ fn offer() -> TypeDescription {
                     .read_only(),
             )
         },
+    );
+    typed.field(
+        FieldDescription::new(PACKAGE_FIELD, BasicType::Reference)
+            .target(PACKAGE_TYPE)
+            .label("catalog.package")
+            .read_only(),
     )
 }
 

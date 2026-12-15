@@ -38,3 +38,4 @@ catalog.cmd.source-refresh = Read source again
 catalog.param.id = Short name
 catalog.param.url = Address
 catalog.param.enabled = Switched on
+catalog.package = Package
