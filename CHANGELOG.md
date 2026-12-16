@@ -2,6 +2,19 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.9.0
+
+### English
+
+- Working version, only lightly tested, may change.
+- Known limit (security, to be fixed before V1), as in 0.7.0 and 0.8.0: a deleted memory (store row or serials file) is still read as first contact, so an older signed catalog would be accepted as the new floor.
+- The entries are also served as `tiles@1.1.0` (name, summary, version and source; the same search, the same empty notice, parts stay unlisted). No picture and no state: the catalog holds no icon and does not know what is installed.
+- Changed (behaviour): `source.refresh` no longer needs a source. Without one it reads every switched-on source (the same checks, still a person only) and is offered on the list of sources. A source that fails does not stop the others; the command is refused only when none could be read, or when none is switched on (`catalog.notice.no-source`, en and de).
+- Changed (behaviour): the AppStream reader is `fs-catalog-appstream` 0.3.0. `<requires><id>` now reaches the offers; an entry with a requirement that cannot be carried (also a requirement on itself) is offered without files.
+- Changed (behaviour): the refusal of the offer form when no source is switched on carries the text name `catalog.notice.no-source` instead of a fixed English sentence.
+- Who must move: a module `packages` that refuses every offer with a requirement must be able to install requirements before a catalog that names them is published.
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.8.0
 
 ### English
