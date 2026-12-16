@@ -1343,9 +1343,9 @@ dependencies = [
 
 [[package]]
 name = "fs-catalog-appstream"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "9b14875cc8c26eebde27ad666957042404a91ba1cf46a14b819ffe706dd64b72"
+checksum = "191d00832eae02aaec0e2e51ada3afd636e76bc73abbd6504d92196af15df413"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-signing",

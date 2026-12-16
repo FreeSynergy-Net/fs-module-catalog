@@ -5,6 +5,7 @@
 #![cfg(unix)]
 
 mod fixtures;
+mod list_views;
 mod read_state;
 
 use fixtures::*;

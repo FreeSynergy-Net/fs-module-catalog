@@ -23,7 +23,7 @@ fs-module-catalog = { path = "../fs-module-catalog" }
 fs-kernel-catalogs = { workspace = true, features = ["link"] }
 fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
-fs-catalog-appstream = { version = "0.2.0", registry = "freesynergy" }
+fs-catalog-appstream = { version = "0.3.0", registry = "freesynergy" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
 fs-rpc = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.7.0", registry = "freesynergy" }
