@@ -1400,7 +1400,7 @@ dependencies = [
 
 [[package]]
 name = "fs-catalog-service"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "fs-catalog-appstream",
  "fs-components-mf2",
@@ -1674,7 +1674,7 @@ dependencies = [
 
 [[package]]
 name = "fs-module-catalog"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",

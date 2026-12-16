@@ -2,6 +2,14 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.10.1
+
+### English
+
+- Working version, only lightly tested, may change.
+- Release pipeline pin raised: signatures now name their purpose. No behaviour change.
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.10.0
 
 ### English
