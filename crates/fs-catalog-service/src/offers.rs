@@ -18,7 +18,7 @@ use std::time::SystemTime;
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{Node, Reply};
 use fs_kernel_catalogs::software::{
-    Offer, OfferField, OfferId, OfferRef, Offered, OrderKey, PackageName, REFUSED_NOT_READ,
+    Offer, OfferField, OfferId, OfferRef, Offered, OrderKey, PackageName,
 };
 use fs_kernel_catalogs::{Source, SourceId};
 use fs_kernel_signing::Digest;
@@ -222,9 +222,10 @@ pub(crate) struct OfferTree;
 impl Drawn for OfferTree {
     fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
         Box::pin(async move {
-            let not_read =
-                || Refusal::from_wire(REFUSED_NOT_READ, 503, "no catalog is read yet", None);
-            let mut page = shelf.offers().await?.ok_or_else(not_read)?.cut(query)?;
+            let Some(offers) = shelf.offers().await? else {
+                return Err(shelf.not_read().await);
+            };
+            let mut page = offers.cut(query)?;
             if page.records.is_empty() {
                 page.notice = shelf.empty_notice().await?;
             }

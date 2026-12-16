@@ -19,20 +19,14 @@ async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
         .ok_or_else(|| Refusal::from_wire("unknown-record", 404, "no such source", None))
 }
 
-/// The failed read is written down, if the source is still the one that was read.
-async fn note_failure(
-    at: &Unit,
-    source: &Source,
-    key: &AddressKey,
-    why: Why,
-) -> Result<(), Refusal> {
+/// The failed read is written down, if the source is still the one that was read. Best effort: the caller answers
+/// with the refusal of the read, whatever happens here.
+async fn note_failure(at: &Unit, source: &Source, key: &AddressKey, why: Why) {
     let _one = at.shelf.writing.lock().await;
-    let now = at.shelf.records.list().await?.list();
-    if !now.contains(source) {
-        return Ok(());
+    let list = at.shelf.records.list().await;
+    if list.is_ok_and(|l| l.list().contains(source)) {
+        at.shelf.note_read(key, &Failed(why)).await;
     }
-    let state = Failed(why);
-    at.shelf.records.note(&at.shelf.keeper, key, &state).await
 }
 
 /// Fetch without the write lock (a slow or hostile server must not keep the person from switching it off), then keep
@@ -62,7 +56,7 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     let accepted = match read {
         Ok(accepted) => accepted,
         Err(failure) => {
-            note_failure(&at, &source, &key, failure.why).await?;
+            note_failure(&at, &source, &key, failure.why).await;
             let refusal = Refusal::from_wire("rejected", 422, &failure.detail, None);
             return Err(refusal);
         }
@@ -90,11 +84,7 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     let count = accepted.entries.len();
     let held = Held::of(source, accepted)
         .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
-    let state = Read(count);
-    at.shelf
-        .records
-        .note(&at.shelf.keeper, &key, &state)
-        .await?;
+    at.shelf.note_read(&key, &Read(count)).await;
     at.shelf.accepted.write().await.insert(id.clone(), held);
     // Said at once, not only when an installer is refused.
     let large = at.shelf.offers().await?.and_then(|o| o.too_large());

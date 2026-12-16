@@ -4,6 +4,7 @@
 
 use fs_interfaces::module::{Notice, Refusal};
 use fs_kernel_catalogs::Source;
+use fs_kernel_catalogs::software::REFUSED_NOT_READ;
 use fs_module_catalog::{AddressKey, SourceRepository};
 
 use crate::core::Shelf;
@@ -12,14 +13,35 @@ use crate::source_state::{SourceState, resolve};
 impl Shelf {
     /// The state of one source now.
     pub(crate) async fn state_of(&self, source: &Source) -> Result<Box<dyn SourceState>, Refusal> {
-        let written = self.records.written(&AddressKey::of(&source.url)).await?;
+        let key = AddressKey::of(&source.url);
+        let written = self.records.written(&key).await?;
+        // A floor that cannot be read is still a floor: never "never read".
+        let floor = !matches!(self.records.floor(&key).await, Ok(None));
         let accepted = self.accepted.read().await;
         let now = self.reading.now();
         let held = accepted
             .get(&source.id)
             .filter(|h| h.vouches_for(source, now).is_some())
             .map(|h| h.entries().len());
-        Ok(resolve(written.as_ref(), held))
+        Ok(resolve(written.as_ref(), held, floor))
+    }
+
+    /// Writes the state of the last read down, best effort: it is what a person is told and never fails a read or
+    /// takes the place of its refusal.
+    pub(crate) async fn note_read(&self, key: &AddressKey, state: &dyn SourceState) {
+        if let Err(why) = self.records.note(&self.keeper, key, state).await {
+            eprintln!("fs-catalog-service: read-note-not-written {}", why.detail());
+        }
+    }
+
+    /// The refusal of the offer form while no source is read. The word stays `not-ready` (the neighbour that installs
+    /// reads it); the detail is the name of the text of the case (never read, or why the read failed).
+    pub(crate) async fn not_read(&self) -> Refusal {
+        let notice = self.empty_notice().await.ok().flatten();
+        let detail = notice
+            .as_ref()
+            .map_or("no catalog is read yet", |n| n.text().as_str());
+        Refusal::from_wire(REFUSED_NOT_READ, 503, detail, None)
     }
 
     /// Why a page over the enabled sources is empty; `None` while no source is enabled.

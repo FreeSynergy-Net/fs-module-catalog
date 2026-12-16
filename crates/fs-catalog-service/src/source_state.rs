@@ -14,6 +14,7 @@ const READ_EMPTY: &str = "read-empty";
 
 /// Why a read failed. The words are the choices of the field `why` and the last part of the text `catalog.why.<word>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Why {
     /// The source could not be fetched.
     Unreachable,
@@ -127,8 +128,13 @@ pub(crate) struct Written {
     pub(crate) why: String,
 }
 
-/// The state out of what is `written` and how many entries of the source are `held` now (`None`: no usable catalog).
-pub(crate) fn resolve(written: Option<&Written>, held: Option<usize>) -> Box<dyn SourceState> {
+/// The state out of what is `written`, how many entries of the source are `held` now (`None`: no usable catalog) and
+/// whether a floor says that a catalog of the address was accepted before (`floor`).
+pub(crate) fn resolve(
+    written: Option<&Written>,
+    held: Option<usize>,
+    floor: bool,
+) -> Box<dyn SourceState> {
     let state = written.map_or("", |w| w.state.as_str());
     match (state, held) {
         (READ_FAILED, _) => {
@@ -138,6 +144,8 @@ pub(crate) fn resolve(written: Option<&Written>, held: Option<usize>) -> Box<dyn
         }
         (_, Some(entries)) => Box::new(Read(entries)),
         (READ | READ_EMPTY, None) => Box::new(Failed(Why::NotLoaded)),
+        // Read before although no note says so (an older store, or a note that could not be written).
+        (_, None) if floor => Box::new(Failed(Why::NotLoaded)),
         _ => Box::new(NeverRead),
     }
 }

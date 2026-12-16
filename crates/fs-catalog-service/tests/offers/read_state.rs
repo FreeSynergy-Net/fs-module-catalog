@@ -3,13 +3,18 @@
 //! Pattern: Test double (the Fake `Reading` of the fixtures) over the real module and door.
 
 use std::path::Path;
+use std::rc::Rc;
+use std::sync::Arc;
 
-use fs_catalog_service::Why;
-use fs_interfaces::module::{Page, PageQuery};
+use fs_catalog_service::{CatalogCore, Records, Why, door};
+use fs_interfaces::module::{Page, PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch};
-use fs_objects::{OpenOptions, Query, Store, TursoStore};
+use fs_kernel_catalogs::software::{OFFER_FORM, OFFER_KIND};
+use fs_kernel_registry::Keyed as _;
+use fs_objects::{By, Envelope, OpenOptions, Query, Store, StoredObject, TursoStore, Write};
+use fs_rpc::{Caller, OsUserIsPerson, Start, own_user_id};
 use fs_types::contract_name::CommandKey;
-use fs_types::{CheckedName, KindName};
+use fs_types::{BasicValue as _, CheckedName, KindName};
 
 use crate::fixtures::*;
 
@@ -47,21 +52,50 @@ fn pair(kind: &str, text: &str) -> (String, String) {
 }
 
 async fn refresh(link: &dyn Dispatch) -> bool {
+    refreshed(link).await.is_ok()
+}
+
+async fn refreshed(link: &dyn Dispatch) -> Result<(), Refusal> {
     let kind = KindName::parse("CatalogSource").unwrap();
     let key = CommandKey::parse("source.refresh").unwrap();
     let mut command = Command::new(kind, "Update", &key);
     command.what.record = Some("source:freesynergy".to_owned());
-    link.send(command).await.is_ok()
+    link.send(command).await.map(|_| ())
+}
+
+/// Word, status and detail of the refusal of the offer form.
+async fn offers_refused(link: &dyn Dispatch) -> (String, u16, String) {
+    let mut query = PageQuery::default();
+    OFFER_FORM.clone_into(&mut query.form);
+    let kind = KindName::parse(OFFER_KIND).unwrap();
+    let no = link.page(&kind, query).await.unwrap_err();
+    let word = no.kind().key().to_owned();
+    (word, no.status().code(), no.detail().to_owned())
+}
+
+fn not_ready(text: &str) -> (String, u16, String) {
+    ("not-ready".to_owned(), 503, text.to_owned())
+}
+
+async fn store_of(dir: &Path) -> TursoStore {
+    let options = OpenOptions::default().with_owner(me());
+    TursoStore::open_with(dir.join("c.db"), options)
+        .await
+        .unwrap()
+}
+
+async fn notes(store: &TursoStore) -> Vec<StoredObject> {
+    let mut query = Query::default();
+    query.object_type = Some("fs:CatalogReading".to_owned());
+    Store::query(store, &query).await.unwrap()
+}
+
+fn owner() -> By {
+    By::new(me().id.canonical(), me())
 }
 
 async fn marks(dir: &Path) -> Vec<String> {
-    let options = OpenOptions::default().with_owner(me());
-    let store = TursoStore::open_with(dir.join("c.db"), options)
-        .await
-        .unwrap();
-    let mut query = Query::default();
-    query.object_type = Some("fs:CatalogReading".to_owned());
-    let found = Store::query(&store, &query).await.unwrap();
+    let found = notes(&store_of(dir).await).await;
     let state = |o: &fs_objects::StoredObject| o.content["fs:state"].as_str().map(str::to_owned);
     found.iter().filter_map(state).collect()
 }
@@ -77,6 +111,8 @@ fn the_module_says_never_read_failed_and_really_empty() {
         let never = pair("never-read", "catalog.notice.never-read");
         assert_eq!(noticed(own).await, Some(never));
         assert!(page(own, "source").await.notice.is_none());
+        let offers = offers_refused(own).await;
+        assert_eq!(offers, not_ready("catalog.notice.never-read"));
 
         *fake.down.lock().unwrap() = Some(Why::Unreachable);
         assert!(!refresh(own).await);
@@ -84,6 +120,8 @@ fn the_module_says_never_read_failed_and_really_empty() {
         assert_eq!(said(own).await, failed);
         let why = pair("read-failed", "catalog.why.unreachable");
         assert_eq!(noticed(own).await, Some(why));
+        let offers = offers_refused(own).await;
+        assert_eq!(offers, not_ready("catalog.why.unreachable"));
 
         *fake.down.lock().unwrap() = None;
         fake.serves(REFERENCE, 5, &[]);
@@ -117,5 +155,65 @@ fn a_restart_keeps_the_failure_and_says_when_a_read_catalog_is_gone() {
         let (own, _) = started(dir, fake.clone()).await;
         let still = ("read-failed".to_owned(), Some("not-trusted".to_owned()));
         assert_eq!(said(own.as_ref()).await, still);
+    });
+}
+
+#[test]
+fn a_floor_without_a_note_is_not_loaded_never_never_read() {
+    run(async |dir, fake| {
+        {
+            let (own, _) = started(dir, fake.clone()).await;
+            fake.serves(REFERENCE, 5, &["app"]);
+            assert!(refresh(own.as_ref()).await);
+        }
+        {
+            // An older store: the floor is there, the note is not.
+            let store = store_of(dir).await;
+            let writes = notes(&store).await.into_iter().map(|o| Write::Delete {
+                id: o.envelope.id,
+                expect: Some(o.rev),
+            });
+            let writes = writes.collect();
+            Store::write_by(&store, &owner(), writes).await.unwrap();
+            assert!(notes(&store).await.is_empty());
+        }
+        fake.files.lock().unwrap().clear();
+        let (own, _) = started(dir, fake.clone()).await;
+        let gone = ("read-failed".to_owned(), Some("not-loaded".to_owned()));
+        assert_eq!(said(own.as_ref()).await, gone);
+    });
+}
+
+#[test]
+fn a_note_that_cannot_be_written_changes_nothing_of_the_read() {
+    run(async |dir, fake| {
+        let store = Arc::new(store_of(dir).await);
+        let start = Start::new(dir, OsUserIsPerson).with_owner(me());
+        let records = Records::new(store.clone());
+        let core = CatalogCore::new(records, fake.clone(), me(), start.underway());
+        let door = door(core, start.ports().unwrap()).await.unwrap();
+        let caller = Caller::new(own_user_id().unwrap(), None);
+        let own = door.linked(door.ports().seat(&caller, None).map(Rc::new));
+        // More notes than the repository reads: every write of one fails from here on.
+        let full = (0..1000).map(|n| {
+            let envelope = Envelope::new("fs:CatalogReading", &format!("full-{n}"));
+            let content = serde_json::json!({ "type": "fs:CatalogReading" });
+            let object = StoredObject::new(envelope, "application/activity+json", content);
+            Write::Put {
+                object,
+                expect: None,
+            }
+        });
+        let full = full.collect();
+        Store::write_by(&*store, &owner(), full).await.unwrap();
+
+        *fake.down.lock().unwrap() = Some(Why::Unreachable);
+        let no = refreshed(&own).await.unwrap_err();
+        assert_eq!((no.status().code(), no.detail()), (422, "down"));
+
+        *fake.down.lock().unwrap() = None;
+        fake.serves(REFERENCE, 5, &["app"]);
+        refreshed(&own).await.unwrap();
+        assert_eq!(page(&own, "entry").await.records.len(), 1);
     });
 }
