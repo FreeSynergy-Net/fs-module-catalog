@@ -1,5 +1,7 @@
 # Open work – fs-module-catalog
 
+- [ ] fs-forms-bind (dev-dependency of fs-catalog-service, test-only, tests/forms_words.rs) is a git dependency on the fs-kernel-forms tag v0.10.0 (not in the registry yet; brings fs-components-commands by git too): take both from the registry once served (16.12.2026)
+- [ ] card for fs-tool-release: `fs-blueprint package module` checks `catalog/forms.json` with the contract reader (`Basic::name` of fs-forms-bind, the reader of `types.rs`) before it packs; 0.10.0 and 0.10.1 shipped `datetime` and the host refused the file (16.12.2026)
 - [ ] gate: parse every module forms.json with the starter reader before tagging (C4/fs-tool-release)
 - [ ] first contact is written explicitly at source.add; a missing marker/record/file reads as Memory::Unreadable (never first contact); kit row plus a hostile test: delete the store, serve an older signed file -> refused (security, before V1) (15.12.2026). The seeded reference source is marked `never-read` explicitly (object `fs:CatalogReading`, written by `restore` into a store nothing was written to): that mark is the only missing floor that may be a first contact, or the first read is refused after this fix. Still open: a wiped store is seeded again, and a store that had data before the mark existed has none (16.12.2026)
 - [ ] fs-texts-pack (dev-dependency of fs-catalog-service, test-only) is a git dependency on fs-tool-release rev d4eb70c6, which no tag contains: serve it in the registry or pin a tag and drop the rev (15.12.2026)

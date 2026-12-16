@@ -1,22 +1,51 @@
 //! Every field type word of the installed `catalog/forms.json` is a word the starter reads (`Basic::name()`). A word outside the
 //! list makes the host refuse the whole file and report the module as down (0.2.0 shipped `flag`; the word is `bool`).
 //!
+//! The parameters of `catalog/commands.json` carry the same words.
+//!
 //! Pattern: Contract test - the file is the declaration, the closed word list of the contract is the truth it has to repeat.
 
-const KNOWN: [&str; 12] = [
-    "text",
-    "email",
-    "phone",
-    "number",
-    "bool",
-    "date",
-    "datetime",
-    "choice",
-    "reference",
-    "keywords",
-    "link",
-    "image",
+use fs_forms_bind::Basic;
+
+/// Every basic of the contract: the host reads a word as the basic whose `Basic::name()` it is (`fs-starter-host`,
+/// `declared::parse`, which cannot be a dependency here: it brings the whole window stack). `Unknown` is no word.
+const BASICS: [Basic; 12] = [
+    Basic::Text,
+    Basic::Email,
+    Basic::Phone,
+    Basic::Number,
+    Basic::Bool,
+    Basic::Date,
+    Basic::DateTime,
+    Basic::Choice,
+    Basic::Reference,
+    Basic::Keywords,
+    Basic::Link,
+    Basic::Image,
 ];
+
+/// A new basic of the contract stops the build here until `BASICS` names it.
+const fn _basics_are_all_named(basic: Basic) {
+    match basic {
+        Basic::Text
+        | Basic::Email
+        | Basic::Phone
+        | Basic::Number
+        | Basic::Bool
+        | Basic::Date
+        | Basic::DateTime
+        | Basic::Choice
+        | Basic::Reference
+        | Basic::Keywords
+        | Basic::Link
+        | Basic::Image
+        | Basic::Unknown => {}
+    }
+}
+
+fn is_a_contract_word(word: &str) -> bool {
+    BASICS.iter().any(|basic| basic.name() == word)
+}
 
 #[test]
 fn every_field_type_word_of_the_forms_is_known() {
@@ -27,7 +56,7 @@ fn every_field_type_word_of_the_forms_is_known() {
         for (field, word) in form["fields"].as_object().expect("a form names its fields") {
             let word = word.as_str().expect("a field type is a word");
             assert!(
-                KNOWN.contains(&word),
+                is_a_contract_word(word),
                 "field `{field}` has the unknown type word `{word}`"
             );
             seen += 1;
@@ -37,6 +66,21 @@ fn every_field_type_word_of_the_forms_is_known() {
         seen > 0,
         "no field read: the test would pass on an empty file"
     );
+}
+
+#[test]
+fn every_parameter_type_word_of_the_commands_is_known() {
+    let commands: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog/commands.json")).unwrap();
+    let mut seen = 0;
+    for command in commands["commands"].as_array().expect("a list of commands") {
+        for param in command["params"].as_array().into_iter().flatten() {
+            let word = param["type"].as_str().expect("a parameter type is a word");
+            assert!(is_a_contract_word(word), "unknown type word `{word}`");
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "no parameter read");
 }
 
 /// The tiles fill the shared form of the contract (`forms.txt`): only its channels, all the required ones, arts that fit.

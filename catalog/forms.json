@@ -150,7 +150,7 @@
       "reading": "choice",
       "why": "choice",
       "reader": "choice",
-      "next": "datetime"
+      "next": "date-time"
     }
   },
   {
@@ -178,7 +178,7 @@
       "reading": "choice",
       "why": "choice",
       "reader": "choice",
-      "next": "datetime"
+      "next": "date-time"
     }
   },
   {
@@ -198,7 +198,7 @@
       "state": "choice",
       "frequency": "choice",
       "interval": "number",
-      "next": "datetime"
+      "next": "date-time"
     }
   },
   {
@@ -218,7 +218,7 @@
       "state": "choice",
       "frequency": "choice",
       "interval": "number",
-      "next": "datetime"
+      "next": "date-time"
     }
   }
 ]

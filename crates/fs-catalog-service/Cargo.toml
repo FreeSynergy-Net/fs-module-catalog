@@ -52,6 +52,8 @@ fs-kernel-service-shell = { version = "0.7.0", registry = "freesynergy", feature
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
 fs-components-mf2 = { version = "0.8.1", registry = "freesynergy", default-features = false }
 fs-components-words = { version = "0.8.1", registry = "freesynergy" }
+# tests/forms_words.rs: the basic types of the contract, the words the host reads in `forms.json` (an older tag than fs-starter's: same words, and it keeps the locked fs-types).
+fs-forms-bind = { git = "https://github.com/FreeSynergy-Net/fs-kernel-forms", tag = "v0.10.0", version = "0.10.0" }
 # The rules of `Offers` and of the record kinds are run over the module.
 fs-kernel-catalogs = { workspace = true, features = ["link", "conformance"] }
 tempfile = "3"

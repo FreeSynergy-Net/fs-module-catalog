@@ -2,6 +2,16 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.10.2
+
+### English
+
+- Working version, only lightly tested, may change.
+- Fix: 0.10.0 made the list empty (the released starter and installer showed no sources and no entries, 0.10.1 too): `catalog/forms.json` wrote the field type `datetime`, the contract word is `date-time`, so the host refused the whole file (`host-notice-data-contract contract=catalog cause=basic`). Updating to 0.10.2 repairs it. A test now holds every type word of the shipped files against the basic types of the contract.
+- No other behaviour change.
+- Known limit (security, to be fixed before V1): a deleted memory (store row or serials file) is read as first contact, so an older signed catalog would be accepted as the new floor. This applies to automatic reads too, not only to reads by a person.
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.10.1
 
 ### English
