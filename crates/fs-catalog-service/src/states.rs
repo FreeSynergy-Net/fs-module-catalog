@@ -6,8 +6,10 @@ use fs_interfaces::module::{Notice, Refusal};
 use fs_kernel_catalogs::Source;
 use fs_kernel_catalogs::software::REFUSED_NOT_READ;
 use fs_module_catalog::{AddressKey, SourceRepository};
+use fs_objects::By;
 
-use crate::core::Shelf;
+use crate::core::{ReadBy, Shelf};
+use crate::schedule::Schedule;
 use crate::source_state::{NO_SOURCE, SourceState, resolve};
 
 /// Conflict: the state has to change (a read) before the question has an answer.
@@ -31,8 +33,14 @@ impl Shelf {
 
     /// Writes the state of the last read down, best effort: it is what a person is told and never fails a read or
     /// takes the place of its refusal.
-    pub(crate) async fn note_read(&self, key: &AddressKey, state: &dyn SourceState) {
-        if let Err(why) = self.records.note(&self.keeper, key, state).await {
+    pub(crate) async fn note_read(
+        &self,
+        by: &By,
+        read_by: ReadBy,
+        key: &AddressKey,
+        state: &dyn SourceState,
+    ) {
+        if let Err(why) = self.records.note(by, key, state, read_by.word()).await {
             eprintln!("fs-catalog-service: read-note-not-written {}", why.detail());
         }
     }
@@ -61,6 +69,13 @@ impl Shelf {
                 speaks = Some(state);
             }
         }
-        Ok(speaks.map(|s| s.notice()))
+        let Some(speaks) = speaks else {
+            return Ok(None);
+        };
+        let choice = self.records.schedule(&self.limits).await?;
+        Ok(Some(match choice {
+            Schedule::Undecided => speaks.notice_before_choice(),
+            _ => speaks.notice(),
+        }))
     }
 }

@@ -3,11 +3,12 @@
 //! Pattern: Template Method - fetch, then check again under the write lock, then keep; deviation: one flow, no variants.
 
 use fs_interfaces::module::{Applied, Refusal};
+use fs_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_kernel_catalogs::{Source, SourceId};
 use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 
 use crate::core::Unit;
-use crate::handlers::{Refresh, SourceCommand, done};
+use crate::handlers::{SourceCommand, done, given, source_id, to_end};
 use crate::held::Held;
 use crate::source_state::{Failed, NO_SOURCE, Read, Why};
 
@@ -25,7 +26,10 @@ async fn note_failure(at: &Unit, source: &Source, key: &AddressKey, why: Why) {
     let _one = at.shelf.writing.lock().await;
     let list = at.shelf.records.list().await;
     if list.is_ok_and(|l| l.list().contains(source)) {
-        at.shelf.note_read(key, &Failed(why)).await;
+        let failed = Failed(why);
+        at.shelf
+            .note_read(&at.plain, at.read_by, key, &failed)
+            .await;
     }
 }
 
@@ -84,7 +88,8 @@ async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<usize, Refusal> {
     let count = accepted.entries.len();
     let held = Held::of(source, accepted)
         .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
-    at.shelf.note_read(&key, &Read(count)).await;
+    let read = Read(count);
+    at.shelf.note_read(&at.plain, at.read_by, &key, &read).await;
     at.shelf.accepted.write().await.insert(id, held);
     Ok(count)
 }
@@ -104,17 +109,20 @@ pub(crate) async fn refresh_one(at: Unit, id: SourceId) -> Result<Applied, Refus
 
 /// `source.refresh` without a record: every enabled source, each by the same road as alone. A source that fails does
 /// not stop the next one (its record says why); only when none was read the command is refused, with the first refusal.
-/// The step of the command is written by the first write of a floor; the writes after it are the owner's without one,
-/// because a step is written once.
+/// The step of the command is written by the first write of a floor; the writes after it are the same actor's without
+/// one, because a step is written once.
 pub(crate) async fn refresh_all(mut at: Unit) -> Result<Applied, Refusal> {
     let list = at.shelf.records.list().await?.list();
     let mut read = None;
     let mut first_refusal = None;
     for source in list.into_iter().filter(|s| Refresh.offered_on(s)) {
+        if !at.read_by.goes_on(&at.shelf).await {
+            break;
+        }
         match fetch_and_keep(at.clone(), source.id).await {
             Ok(count) => {
                 read = Some(read.unwrap_or(0) + count);
-                at.by = at.shelf.keeper.clone();
+                at.by = at.plain.clone();
             }
             Err(refusal) => {
                 first_refusal.get_or_insert(refusal);
@@ -131,5 +139,38 @@ pub(crate) async fn refresh_all(mut at: Unit) -> Result<Applied, Refusal> {
             Err(first_refusal
                 .unwrap_or_else(|| Refusal::from_wire("rejected", 422, NO_SOURCE, None)))
         }
+    }
+}
+
+/// `source.refresh`: read the catalog of a source again, or of every enabled one.
+pub(crate) struct Refresh;
+
+impl SourceCommand for Refresh {
+    fn offered_on_list(&self) -> bool {
+        true
+    }
+    fn offered_on(&self, source: &Source) -> bool {
+        source.enabled
+    }
+}
+
+impl Keyed for Refresh {
+    fn key(&self) -> &'static str {
+        "source.refresh"
+    }
+}
+
+impl Handler<Unit> for Refresh {
+    fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
+        Box::pin(async move {
+            // No source named (neither the record nor `id`): every enabled one.
+            let named = given(sent, &["id"])?.remove("id");
+            let named = named.map(|id| source_id(&id)).transpose()?;
+            let at = unit.clone();
+            match named {
+                Some(id) => to_end(unit, refresh_one(at, id)).await,
+                None => to_end(unit, refresh_all(at)).await,
+            }
+        })
     }
 }

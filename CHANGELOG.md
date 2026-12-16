@@ -2,6 +2,17 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- Working version, only lightly tested, may change. Security: this adds network reads without a click, to be reviewed on its own.
+- The module can read the sources by itself, every so many hours, days or months (the recurrence words of JSCalendar, RFC 8984, `fs-jscalendar`). Off until a person answered; only a person in person sets it (`schedule.set`, `schedule.off`; a bot or a run is refused). The choice is kept in the module's own store and is readable as the record `CatalogSchedule` (`rows`, scope `schedule`, and `single-record`); what the data offers and the smallest interval is in `data/schedule.toml`.
+- A read by schedule is the same reading as `source.refresh` (built-in keys, trust demand, floor, only switched-on sources) and is written down as the module's, never the person's (field `reader` of a source). One that fails keeps what is listed; the source says why and `next` says when the next try is, one interval later. What was missed while the machine was off is one read after the start. The first read is one interval after the answer; reading now is `source.refresh`.
+- Changed (behaviour): while the question is not answered, the empty entry list and the refusal of the offer form of a never read source carry `catalog.notice.undecided` instead of `catalog.notice.never-read`; the list of sources offers `schedule.set` and `schedule.off`.
+- Who must move: a window that wants to ask the question sends these two commands (the first start and the settings of the installer).
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.9.0
 
 ### English

@@ -25,6 +25,7 @@ use fs_rpc::handled::Parts;
 use fs_types::{BasicValue as _, CheckedName, KindName, PersonRef, Utc};
 use tokio::sync::{Mutex, RwLock};
 
+use crate::auto_read::AutoRead;
 use crate::handlers::handlers;
 use crate::held::Held;
 use crate::ids::CatalogKinds;
@@ -32,6 +33,10 @@ use crate::listing::Listing;
 use crate::pages::Drawn;
 use crate::reading::Reading;
 use crate::records::Records;
+use crate::schedule::Limits;
+
+/// The actor of the writes of an automatic read.
+const SCHEDULER: &str = "urn:freesynergy:module:catalog";
 
 /// The declaration file of the module.
 pub(crate) const COMMANDS: &str = include_str!("../../../catalog/commands.json");
@@ -54,8 +59,12 @@ pub(crate) fn published() -> KindSet {
 /// What the commands and the pages share.
 pub(crate) struct Shelf {
     pub(crate) records: Records,
-    /// The owner without a step: who writes the read states.
+    /// The owner without a step: who writes the mark of a new store.
     pub(crate) keeper: By,
+    /// The module reading by schedule: its writes never name the person.
+    pub(crate) scheduler: By,
+    /// What the automatic read may be set to.
+    pub(crate) limits: Limits,
     pub(crate) reading: Arc<dyn Reading>,
     /// What of the entries a person is shown.
     pub(crate) listing: Listing,
@@ -65,12 +74,43 @@ pub(crate) struct Shelf {
     pub(crate) accepted: RwLock<BTreeMap<SourceId, Held>>,
 }
 
+/// Who reads: the person with `source.refresh`, or the module by the person's stored choice.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum ReadBy {
+    Person,
+    Schedule,
+}
+
+impl ReadBy {
+    /// The word of the field `reader`.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Self::Person => "person",
+            Self::Schedule => "schedule",
+        }
+    }
+
+    /// Whether a further read still starts: a schedule switched off meanwhile starts none.
+    pub(crate) async fn goes_on(self, at: &Shelf) -> bool {
+        match self {
+            Self::Person => true,
+            Self::Schedule => {
+                let choice = at.records.schedule(&at.limits).await;
+                choice.is_ok_and(|c| c.next().is_some())
+            }
+        }
+    }
+}
+
 /// What one command works on.
 #[derive(Clone)]
 pub struct Unit {
     pub(crate) shelf: Arc<Shelf>,
     /// Who writes, and the step of the command if it has one.
     pub(crate) by: By,
+    /// The same actor without the step: a step is written once.
+    pub(crate) plain: By,
+    pub(crate) read_by: ReadBy,
     pub(crate) underway: Underway,
 }
 
@@ -103,6 +143,8 @@ impl CatalogCore {
             shelf: Arc::new(Shelf {
                 records,
                 keeper: By::new(owner.id.canonical(), owner.clone()),
+                scheduler: By::new(SCHEDULER, owner.clone()),
+                limits: Limits::built_in(),
                 reading,
                 listing: Listing::built_in(),
                 writing: Mutex::new(()),
@@ -114,6 +156,17 @@ impl CatalogCore {
             search: crate::search::makers(),
             forms: crate::pages::forms(),
             underway,
+        }
+    }
+}
+
+impl CatalogCore {
+    /// The read by schedule of this module; [`build`](crate::build) runs it.
+    #[must_use]
+    pub fn auto_read(&self) -> AutoRead {
+        AutoRead {
+            shelf: self.shelf.clone(),
+            underway: self.underway.clone(),
         }
     }
 }
@@ -169,9 +222,12 @@ impl Parts for CatalogCore {
     }
 
     fn unit(&self, cx: &Context) -> Unit {
+        let by = By::new(cx.person().id.canonical(), cx.person().clone());
         Unit {
             shelf: self.shelf.clone(),
-            by: By::new(cx.person().id.canonical(), cx.person().clone()),
+            by: by.clone(),
+            plain: by,
+            read_by: ReadBy::Person,
             underway: self.underway.clone(),
         }
     }

@@ -75,6 +75,10 @@ pub(crate) trait SourceState: Send + Sync {
     fn urgency(&self) -> u8;
     /// Why a page of it is empty.
     fn notice(&self) -> Notice;
+    /// As [`Self::notice`] while the question of the automatic read is not answered.
+    fn notice_before_choice(&self) -> Notice {
+        self.notice()
+    }
 }
 
 /// Nobody read the source yet.
@@ -89,6 +93,9 @@ impl SourceState for NeverRead {
     }
     fn notice(&self) -> Notice {
         notice(NEVER_READ, "catalog.notice.never-read")
+    }
+    fn notice_before_choice(&self) -> Notice {
+        notice(NEVER_READ, "catalog.notice.undecided")
     }
 }
 
@@ -129,6 +136,8 @@ impl SourceState for Read {
 pub(crate) struct Written {
     pub(crate) state: String,
     pub(crate) why: String,
+    /// Who read last: `person` or `schedule`; empty when nobody did.
+    pub(crate) by: String,
 }
 
 /// The state out of what is `written`, how many entries of the source are `held` now (`None`: no usable catalog) and

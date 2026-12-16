@@ -14,6 +14,9 @@ const SOURCE_PREFIX: &str = "source:";
 const ENTRY_PREFIX: &str = "entry:";
 pub(crate) const SOURCE_KIND: &str = "CatalogSource";
 pub(crate) const ENTRY_KIND: &str = "CatalogEntry";
+pub(crate) const SCHEDULE_KIND: &str = "CatalogSchedule";
+/// The one record of the person's choice of the automatic read.
+pub(crate) const SCHEDULE_RECORD: &str = "schedule:reading";
 
 /// The record of a source.
 pub(crate) fn source_record(id: &SourceId) -> String {
@@ -47,6 +50,8 @@ impl RecordKinds for CatalogKinds {
             SOURCE_KIND
         } else if record.starts_with(ENTRY_PREFIX) {
             ENTRY_KIND
+        } else if record == SCHEDULE_RECORD {
+            SCHEDULE_KIND
         } else if offer_shaped(record) {
             OFFER_KIND
         } else {

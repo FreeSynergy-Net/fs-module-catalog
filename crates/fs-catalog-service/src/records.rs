@@ -244,6 +244,7 @@ impl Records {
             Written {
                 state: text("fs:state"),
                 why: text("fs:why"),
+                by: text("fs:by"),
             }
         }))
     }
@@ -255,16 +256,19 @@ impl Records {
         by: &By,
         key: &AddressKey,
         state: &dyn SourceState,
+        reader: &str,
     ) -> Result<(), Refusal> {
         let content = json!({
             "type": READING,
             "url": key.as_str(),
             "fs:state": state.word(),
             "fs:why": state.why().map_or("", Why::word),
+            "fs:by": reader,
         });
         self.put(by, READING, key.as_str(), content).await
     }
 }
 
+mod schedule;
 #[cfg(test)]
 mod tests;

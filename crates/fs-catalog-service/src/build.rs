@@ -44,7 +44,11 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<CatalogCore>>> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no owner"))?;
     let data = fs_rpc::prepare_data_dir(start.data())?;
     let parts = parts(&data, owner, start.underway()).await?;
-    door(parts, door_ports).await
+    let auto = parts.auto_read();
+    let door = door(parts, door_ports).await?;
+    // After the door: what was kept is read back first. The door and this loop share the `LocalSet`.
+    tokio::task::spawn_local(auto.run(start.stop()));
+    Ok(door)
 }
 
 /// The door over `core`: what is kept is read back first, and the published kinds are offered to the neighbours a

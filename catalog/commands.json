@@ -125,6 +125,69 @@
           "type": "text"
         }
       ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "schedule.set",
+      "help": {
+        "text": {
+          "de": "Liest die Quellen von selbst, alle so viele Stunden, Tage oder Monate. Nur eine Person.",
+          "en": "Read the sources by itself, every so many hours, days or months. A person only."
+        },
+        "topic": "catalog-schedule-set"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.schedule-set",
+      "object": "CatalogSchedule",
+      "params": [
+        {
+          "choices": [
+            {
+              "label": "catalog.frequency.hourly",
+              "value": "hourly"
+            },
+            {
+              "label": "catalog.frequency.daily",
+              "value": "daily"
+            },
+            {
+              "label": "catalog.frequency.monthly",
+              "value": "monthly"
+            }
+          ],
+          "label": "catalog.param.frequency",
+          "order": 2,
+          "path": "frequency",
+          "required": true,
+          "type": "choice"
+        },
+        {
+          "label": "catalog.param.interval",
+          "min": 1,
+          "order": 1,
+          "path": "interval",
+          "required": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "FormSource.invoke",
+      "capability": "schedule.off",
+      "help": {
+        "text": {
+          "de": "Liest die Quellen nicht von selbst. Nur eine Person.",
+          "en": "Do not read the sources by itself. A person only."
+        },
+        "topic": "catalog-schedule-off"
+      },
+      "human_only": true,
+      "label": "catalog.cmd.schedule-off",
+      "object": "CatalogSchedule"
     }
   ],
   "contract": "catalog",

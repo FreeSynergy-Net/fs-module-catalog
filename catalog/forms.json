@@ -137,7 +137,9 @@
         "state",
         "reference",
         "reading",
-        "why"
+        "why",
+        "reader",
+        "next"
       ]
     },
     "fields": {
@@ -146,7 +148,9 @@
       "state": "bool",
       "reference": "bool",
       "reading": "choice",
-      "why": "choice"
+      "why": "choice",
+      "reader": "choice",
+      "next": "datetime"
     }
   },
   {
@@ -161,7 +165,9 @@
         "state",
         "reference",
         "reading",
-        "why"
+        "why",
+        "reader",
+        "next"
       ]
     },
     "fields": {
@@ -170,7 +176,49 @@
       "state": "bool",
       "reference": "bool",
       "reading": "choice",
-      "why": "choice"
+      "why": "choice",
+      "reader": "choice",
+      "next": "datetime"
+    }
+  },
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "CatalogSchedule",
+    "map": {
+      "items": "CatalogSchedule",
+      "label": "state",
+      "columns": [
+        "frequency",
+        "interval",
+        "next"
+      ]
+    },
+    "fields": {
+      "state": "choice",
+      "frequency": "choice",
+      "interval": "number",
+      "next": "datetime"
+    }
+  },
+  {
+    "name": "single-record",
+    "version": "1.2.0",
+    "type": "CatalogSchedule",
+    "map": {
+      "item": "CatalogSchedule",
+      "label": "state",
+      "fields": [
+        "frequency",
+        "interval",
+        "next"
+      ]
+    },
+    "fields": {
+      "state": "choice",
+      "frequency": "choice",
+      "interval": "number",
+      "next": "datetime"
     }
   }
 ]

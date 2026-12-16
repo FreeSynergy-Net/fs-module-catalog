@@ -2,7 +2,7 @@
 //! `single-record`, the offers as `offer` (`offers.rs`).
 //!
 //! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the module as `RecordView`).
-//! Which list `rows` shows is its scope: `source`, or `entry` (also the empty scope).
+//! Which list `rows` shows is its scope: `source`, `schedule`, or `entry` (also the empty scope).
 
 #![allow(clippy::similar_names)] // `self` and `shelf`
 
@@ -11,14 +11,15 @@ use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{OFFER_FORM, Offer};
 use fs_kernel_catalogs::{Entry, Source, SourceId};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
-use fs_module_catalog::SourceRepository;
+use fs_module_catalog::{AddressKey, SourceRepository};
 use fs_types::{BasicValue, Flag};
 
 use crate::core::Shelf;
 use crate::description::EntryDescription;
 use crate::handlers::{offered_on, offered_on_list};
-use crate::ids::{entry_record, source_of_record, source_record};
+use crate::ids::{SCHEDULE_RECORD, entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
+use crate::schedule_view::schedule_view;
 use crate::source_state::SourceState;
 use crate::types::PACKAGE_FIELD;
 use crate::version::EntryVersion;
@@ -72,7 +73,12 @@ async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
 }
 
 /// One source as a record of the type `CatalogSource`, with the commands offered on it.
-fn source_view(source: &Source, state: &dyn SourceState) -> RecordView {
+fn source_view(
+    source: &Source,
+    state: &dyn SourceState,
+    reader: Option<String>,
+    next: Option<String>,
+) -> RecordView {
     // Yes or no is the value object `Flag`: a window shows it in its own language, nobody compares words.
     let (on, shipped) = (Flag::from(source.enabled), Flag::from(source.reference));
     let mut values = vec![
@@ -83,6 +89,8 @@ fn source_view(source: &Source, state: &dyn SourceState) -> RecordView {
         Value::new("reading", state.word()),
     ];
     values.extend(state.why().map(|why| Value::new("why", why.word())));
+    values.extend(reader.map(|by| Value::new("reader", &by)));
+    values.extend(next.map(|at| Value::new("next", &at)));
     let mut record = view(source_record(&source.id), values);
     record.may = offered_on(source);
     record
@@ -90,10 +98,17 @@ fn source_view(source: &Source, state: &dyn SourceState) -> RecordView {
 
 async fn sources(shelf: &Shelf) -> Result<Vec<RecordView>, Refusal> {
     let list = shelf.records.list().await?.list();
+    let choice = shelf.records.schedule(&shelf.limits).await?;
     let mut views = Vec::new();
     for source in &list {
         let state = shelf.state_of(source).await?;
-        views.push(source_view(source, state.as_ref()));
+        let key = AddressKey::of(&source.url);
+        let written = shelf.records.written(&key).await?;
+        let reader = written.map(|w| w.by).filter(|by| !by.is_empty());
+        // A switched-off source is not read by schedule either.
+        let next = choice.next().filter(|_| source.enabled);
+        let next = next.map(|at| at.to_string());
+        views.push(source_view(source, state.as_ref(), reader, next));
     }
     Ok(views)
 }
@@ -170,8 +185,9 @@ impl Drawn for Rows {
                     page.may = offered_on_list();
                     Ok(page)
                 }
+                "schedule" => cut(vec![schedule_view(shelf).await?], query),
                 "" | "entry" => entry_page(shelf, query).await,
-                _ => Err(unknown_scope("source or entry")),
+                _ => Err(unknown_scope("source, schedule or entry")),
             }
         })
     }
@@ -197,6 +213,7 @@ impl Drawn for One {
                     let all = sources(shelf).await?;
                     all.into_iter().find(|r| r.id == query.scope)
                 }
+                None if query.scope == SCHEDULE_RECORD => Some(schedule_view(shelf).await?),
                 None => one_entry(shelf, &query.scope).await,
             };
             let mut page = Page::default();

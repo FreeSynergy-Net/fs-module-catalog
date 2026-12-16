@@ -5,6 +5,8 @@
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
 use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
+use crate::ids::SCHEDULE_KIND;
+use crate::schedule::{Limits, STATES as STATES_OF_CHOICE};
 use crate::source_state::{STATES, Why};
 
 fn described(name: &str, standard: &str, fields: &[(&str, BasicType)]) -> TypeDescription {
@@ -32,6 +34,35 @@ fn with_read_state(source: TypeDescription) -> TypeDescription {
     source
         .field(choice("reading", &STATES))
         .field(choice("why", &whys))
+        .field(choice("reader", &["person", "schedule"]))
+        .field(next())
+}
+
+/// When the next automatic read is.
+fn next() -> FieldDescription {
+    FieldDescription::new("next", BasicType::DateTime)
+        .label("catalog.next")
+        .read_only()
+}
+
+/// The person's choice of the automatic read.
+fn schedule() -> TypeDescription {
+    let choice = |name: &str, keys: &[&str]| {
+        FieldDescription::new(name, BasicType::Choice)
+            .label(&format!("catalog.{name}"))
+            .choices(keys)
+            .read_only()
+    };
+    let limits = Limits::built_in();
+    TypeDescription::new(SCHEDULE_KIND, "catalog", "JSCalendar", "catalog")
+        .field(choice("state", &STATES_OF_CHOICE))
+        .field(choice("frequency", &limits.frequencies()))
+        .field(
+            FieldDescription::new("interval", BasicType::Integer)
+                .label("catalog.interval")
+                .read_only(),
+        )
+        .field(next())
 }
 
 /// The name of a field of a type for a channel of the form: a type takes no `-` there, its label keeps it.
@@ -87,7 +118,7 @@ fn package() -> FieldDescription {
         .read_only()
 }
 
-/// The types `CatalogSource`, `CatalogEntry` and `SoftwareOffer`.
+/// The types `CatalogSource`, `CatalogEntry`, `SoftwareOffer` and `CatalogSchedule`.
 ///
 /// # Panics
 /// Never: the names are constants and different.
@@ -118,6 +149,7 @@ pub fn type_registry() -> TypeRegistry {
         )
         .field(package()),
         offer(),
+        schedule(),
     ] {
         all.add(one).expect("different types");
     }

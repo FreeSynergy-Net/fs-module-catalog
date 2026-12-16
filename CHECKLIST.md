@@ -8,3 +8,5 @@
 - [ ] the catalog service downcasts an entry to `Offer` to get its package reference: let the entry tell it itself (a default method `package()` on `Entry` in fs-kernel-catalogs, then use it here) (16.12.2026)
 - [ ] the entry page of a component is "not found" since components are left out of the lists: keep it reachable by id, or let the dependency view link to the offer; decide before a window shows dependencies (16.12.2026)
 - [x] the fallback detail "no catalog is read yet" (no enabled source) is a bare English string: make it a text name like the other cases (16.12.2026) - done 16.12.2026 (`catalog.notice.no-source`)
+- [ ] automatic read: the first one is one interval after the answer; decide whether a source never read is read at once when the person turns it on (16.12.2026)
+- [ ] automatic read: a failed read is said on the source and in `next`, a list that still shows entries has no notice of its own; a window that wants one needs it in the page contract (16.12.2026)

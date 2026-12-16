@@ -1,0 +1,8 @@
+# Automatic reading of the sources. The defaults, shipped as data.
+# How often the module looks whether a read is due, in seconds.
+look_every_seconds = 60
+# The frequencies a person may choose (the words of JSCalendar, RFC 8984) and the smallest interval of each.
+[least]
+hourly = 1
+daily = 1
+monthly = 1

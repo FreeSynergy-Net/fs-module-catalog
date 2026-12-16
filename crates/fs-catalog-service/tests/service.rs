@@ -16,6 +16,8 @@ fn every_command_is_for_a_person_only_and_declared_completely() {
     assert_eq!(
         keys,
         [
+            "schedule.off",
+            "schedule.set",
             "source.add",
             "source.enable",
             "source.refresh",

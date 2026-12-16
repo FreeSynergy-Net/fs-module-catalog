@@ -25,7 +25,9 @@ impl Shelf {
         for source in self.records.list().await?.list() {
             if fresh && source.reference {
                 let key = AddressKey::of(&source.url);
-                self.records.note(&self.keeper, &key, &NeverRead).await?;
+                self.records
+                    .note(&self.keeper, &key, &NeverRead, "")
+                    .await?;
             }
             if let Some(held) = self.kept(source).await {
                 let id = held.0;

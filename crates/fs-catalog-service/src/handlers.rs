@@ -16,9 +16,10 @@ use crate::core::Unit;
 use crate::ids::{source_of_record, source_record};
 use crate::once::Once;
 use crate::records::refused;
-use crate::refresh::{refresh_all, refresh_one};
+use crate::refresh::Refresh;
+use crate::schedule_commands;
 
-const ARGS: ArgRules<'static> = ArgRules {
+pub(crate) const ARGS: ArgRules<'static> = ArgRules {
     refused: &[],
     uid_max: 64,
 };
@@ -29,7 +30,7 @@ pub(crate) fn bad(why: Failure) -> Refusal {
 }
 
 /// The id of a source as a person names it: 1 to 64 of `a-z`, `0-9` and `-`.
-fn source_id(text: &str) -> Result<SourceId, Refusal> {
+pub(crate) fn source_id(text: &str) -> Result<SourceId, Refusal> {
     let fits = (1..=64).contains(&text.len())
         && text
             .bytes()
@@ -47,7 +48,7 @@ fn source_id(text: &str) -> Result<SourceId, Refusal> {
 }
 
 /// The arguments of a command, strictly; the source is the record or the argument `id`.
-fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, Refusal> {
+pub(crate) fn given(sent: &Stamped, allowed: &[&str]) -> Result<BTreeMap<String, String>, Refusal> {
     let asked = &sent.command().what;
     let mut got = ARGS.text_args(&pairs(&asked.args), allowed).map_err(bad)?;
     if let Some(record) = &asked.record {
@@ -83,7 +84,7 @@ pub(crate) fn done(id: &SourceId, word: &str) -> Applied {
 }
 
 /// Run a write to its end also when the caller goes away.
-async fn to_end(
+pub(crate) async fn to_end(
     unit: &Unit,
     write: impl Future<Output = Result<Applied, Refusal>> + 'static,
 ) -> Result<Applied, Refusal> {
@@ -103,9 +104,6 @@ struct Add;
 struct Enable;
 /// `source.remove`: take a source away (never the reference source).
 struct Remove;
-/// `source.refresh`: read the catalog of a source again, or of every enabled one.
-pub(crate) struct Refresh;
-
 /// Pattern: Command - one command on the sources, and where it is offered. An offer is a hint for the menus, never a
 /// right: the door asks the rules again for every call.
 pub(crate) trait SourceCommand: Handler<Unit> {
@@ -134,15 +132,6 @@ impl SourceCommand for Enable {
 impl SourceCommand for Remove {
     fn offered_on(&self, source: &Source) -> bool {
         !source.reference
-    }
-}
-
-impl SourceCommand for Refresh {
-    fn offered_on_list(&self) -> bool {
-        true
-    }
-    fn offered_on(&self, source: &Source) -> bool {
-        source.enabled
     }
 }
 
@@ -238,34 +227,15 @@ impl Handler<Unit> for Remove {
     }
 }
 
-impl Keyed for Refresh {
-    fn key(&self) -> &'static str {
-        "source.refresh"
-    }
-}
-
-impl Handler<Unit> for Refresh {
-    fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
-        Box::pin(async move {
-            // No source named (neither the record nor `id`): every enabled one.
-            let named = given(sent, &["id"])?.remove("id");
-            let named = named.map(|id| source_id(&id)).transpose()?;
-            let at = unit.clone();
-            match named {
-                Some(id) => to_end(unit, refresh_one(at, id)).await,
-                None => to_end(unit, refresh_all(at)).await,
-            }
-        })
-    }
-}
-
 /// Every command of the module: the ONE place of registration.
-fn commands() -> [Box<dyn SourceCommand>; 4] {
+fn commands() -> [Box<dyn SourceCommand>; 6] {
     [
         Box::new(Add),
         Box::new(Enable),
         Box::new(Remove),
         Box::new(Refresh),
+        Box::new(schedule_commands::Set),
+        Box::new(schedule_commands::Off),
     ]
 }
 

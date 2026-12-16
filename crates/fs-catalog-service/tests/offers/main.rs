@@ -4,6 +4,7 @@
 //! Pattern: Test double (Fake `Reading` that vouches for text it is given) over the real module.
 #![cfg(unix)]
 
+mod auto_read;
 mod fixtures;
 mod list_views;
 mod read_state;

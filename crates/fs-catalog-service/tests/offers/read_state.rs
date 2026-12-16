@@ -109,11 +109,11 @@ fn the_module_says_never_read_failed_and_really_empty() {
         // The seeded reference source is marked, not only missing.
         assert_eq!(marks(dir).await, ["never-read"]);
         assert_eq!(said(own).await, ("never-read".to_owned(), None));
-        let never = pair("never-read", "catalog.notice.never-read");
+        let never = pair("never-read", "catalog.notice.undecided");
         assert_eq!(noticed(own).await, Some(never));
         assert!(page(own, "source").await.notice.is_none());
         let offers = offers_refused(own).await;
-        assert_eq!(offers, not_ready("catalog.notice.never-read"));
+        assert_eq!(offers, not_ready("catalog.notice.undecided"));
 
         *fake.down.lock().unwrap() = Some(Why::Unreachable);
         assert!(!refresh(own).await);
