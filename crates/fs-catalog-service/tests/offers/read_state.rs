@@ -217,3 +217,20 @@ fn a_note_that_cannot_be_written_changes_nothing_of_the_read() {
         assert_eq!(page(&own, "entry").await.records.len(), 1);
     });
 }
+
+#[test]
+fn the_record_of_an_entry_refers_to_its_package() {
+    run(async |dir, fake| {
+        let (own, _) = started(dir, fake.clone()).await;
+        fake.serves(REFERENCE, 5, &["app"]);
+        assert!(refresh(own.as_ref()).await);
+        let listed = page(own.as_ref(), "entry").await.records;
+        let mut query = PageQuery::default();
+        "single-record@1.2.0".clone_into(&mut query.form);
+        query.scope.clone_from(&listed[0].id);
+        let kind = KindName::parse("CatalogEntry").unwrap();
+        let one = own.page(&kind, query).await.unwrap().records;
+        let package = one[0].values.iter().find(|v| v.path == "package");
+        assert_eq!(package.map(|v| v.text.as_str()), Some("app"));
+    });
+}

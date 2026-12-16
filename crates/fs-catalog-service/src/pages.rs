@@ -8,7 +8,7 @@
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Reply;
-use fs_kernel_catalogs::software::OFFER_FORM;
+use fs_kernel_catalogs::software::{OFFER_FORM, Offer};
 use fs_kernel_catalogs::{Entry, Source, SourceId};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 use fs_module_catalog::SourceRepository;
@@ -20,6 +20,7 @@ use crate::handlers::{offered_on, offered_on_list};
 use crate::ids::{entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
 use crate::source_state::SourceState;
+use crate::types::PACKAGE_FIELD;
 use crate::version::EntryVersion;
 
 /// The most records of one page.
@@ -60,6 +61,10 @@ async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
         let mut record = entry_view(source, entry.as_ref());
         let text = EntryDescription::of(entry.as_ref());
         record.values.push(Value::new("description", text.as_str()));
+        // The install command is drawn on this reference; an entry that is no software offer has none.
+        let offer = entry.as_any().downcast_ref::<Offer>();
+        let package = offer.map(|o| Value::new(PACKAGE_FIELD, o.name.as_str()));
+        record.values.extend(package);
         Some(record)
     })
 }

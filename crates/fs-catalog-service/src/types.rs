@@ -76,12 +76,15 @@ fn offer() -> TypeDescription {
             )
         },
     );
-    typed.field(
-        FieldDescription::new(PACKAGE_FIELD, BasicType::Reference)
-            .target(PACKAGE_TYPE)
-            .label("catalog.package")
-            .read_only(),
-    )
+    typed.field(package())
+}
+
+/// The reference to the package, on an offer and on the entry of an offer.
+fn package() -> FieldDescription {
+    FieldDescription::new(PACKAGE_FIELD, BasicType::Reference)
+        .target(PACKAGE_TYPE)
+        .label("catalog.package")
+        .read_only()
 }
 
 /// The types `CatalogSource`, `CatalogEntry` and `SoftwareOffer`.
@@ -112,7 +115,8 @@ pub fn type_registry() -> TypeRegistry {
                 ("version", BasicType::Text),
                 ("source", BasicType::Text),
             ],
-        ),
+        )
+        .field(package()),
         offer(),
     ] {
         all.add(one).expect("different types");
