@@ -8,5 +8,10 @@
 - [ ] the catalog service downcasts an entry to `Offer` to get its package reference: let the entry tell it itself (a default method `package()` on `Entry` in fs-kernel-catalogs, then use it here) (16.12.2026)
 - [ ] the entry page of a component is "not found" since components are left out of the lists: keep it reachable by id, or let the dependency view link to the offer; decide before a window shows dependencies (16.12.2026)
 - [x] the fallback detail "no catalog is read yet" (no enabled source) is a bare English string: make it a text name like the other cases (16.12.2026) - done 16.12.2026 (`catalog.notice.no-source`)
-- [ ] automatic read: the first one is one interval after the answer; decide whether a source never read is read at once when the person turns it on (16.12.2026)
+- [x] automatic read: the first one is one interval after the answer; decide whether a source never read is read at once when the person turns it on (16.12.2026) - decided 16.12.2026: it stays one interval after the answer
 - [ ] automatic read: a failed read is said on the source and in `next`, a list that still shows entries has no notice of its own; a window that wants one needs it in the page contract (16.12.2026)
+- [ ] `source.refresh` without a record returns only a count when some sources failed: a window sees which ones only by reading the source rows; say it in the help (review A1) (16.12.2026)
+- [ ] first-contact hostile test, automatic-read variant: wipe the store, schedule due, serve an older signed file -> refused (security, before V1) (review B2) (16.12.2026)
+- [ ] automatic read, clock set back: `since` is the time of the last read, so after a clock that was wrong forward is corrected `next` lies far ahead and nothing is read until then; cap `since` at now, or `next` at now + interval (review B3) (16.12.2026)
+- [ ] `Schedule` and `ReadBy` are matched in several places: make them State objects (a `Choice` trait) at the next touch, §7a.2 (review B4) (16.12.2026)
+- [ ] test that a person who is not the owner is refused on `schedule.set` (this command switches the network on) (review B5) (16.12.2026)

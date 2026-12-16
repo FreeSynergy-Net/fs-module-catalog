@@ -87,15 +87,15 @@ impl Handler<Unit> for Set {
             let mut got = given(sent, &["frequency", "interval"])?;
             let word = take(&mut got, "frequency").map_err(bad)?;
             let interval = take(&mut got, "interval").map_err(bad)?;
+            let no = || wrong("not a frequency and interval the module offers");
             let every = interval
                 .parse()
                 .ok()
                 .and_then(|n| Every::of(&unit.shelf.limits, &word, n))
-                .ok_or_else(|| wrong("not a frequency and interval the module offers"))?;
+                .ok_or_else(no)?;
             let since = instant(unit.shelf.reading.now())
                 .ok_or_else(|| Refusal::from_wire("internal", 500, "no time", None))?;
-            let every = Box::new(every);
-            keep(unit, Schedule::On { every, since }).await
+            keep(unit, Schedule::on(every, since).ok_or_else(no)?).await
         })
     }
 }

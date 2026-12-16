@@ -63,6 +63,7 @@ catalog.next = Nächstes automatisches Lesen
 catalog.state.undecided = Noch nicht entschieden
 catalog.state.off = Aus
 catalog.state.on = Ein
+catalog.state.unreadable = Die Wahl ist nicht lesbar: bitte neu festlegen
 catalog.frequency = Einheit
 catalog.frequency.hourly = Stunden
 catalog.frequency.daily = Tage

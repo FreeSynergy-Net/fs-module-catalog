@@ -63,6 +63,7 @@ catalog.next = Next automatic read
 catalog.state.undecided = Not decided yet
 catalog.state.off = Off
 catalog.state.on = On
+catalog.state.unreadable = The choice cannot be read: choose again
 catalog.frequency = Unit
 catalog.frequency.hourly = Hours
 catalog.frequency.daily = Days

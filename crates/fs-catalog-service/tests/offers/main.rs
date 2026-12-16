@@ -8,6 +8,7 @@ mod auto_read;
 mod fixtures;
 mod list_views;
 mod read_state;
+mod stored_choice;
 
 use fixtures::*;
 use fs_catalog_service::CatalogKinds;

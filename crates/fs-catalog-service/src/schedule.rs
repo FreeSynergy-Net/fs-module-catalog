@@ -1,8 +1,8 @@
 //! The person's stored choice: whether and how often the module reads the sources by itself.
 //!
 //! Pattern: Value Object ([`Every`], a JSCalendar `recurrenceRule` of RFC 8984) + State ([`Schedule`], closed: never
-//! asked, no, every so often). SECURITY: only a person sets it (`schedule_commands.rs`); what cannot be read reads
-//! nothing.
+//! asked, no, every so often, unreadable). SECURITY: only a person sets it (`schedule_commands.rs`); what cannot be
+//! read reads nothing and says so.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -122,16 +122,26 @@ pub(crate) enum Schedule {
     Undecided,
     /// The person said no.
     Off,
+    /// Something is kept that the module cannot read: nothing is read until the person answers again.
+    Unreadable,
     /// Every so often; `since` is the time of the answer or of the last automatic read, whichever is later.
     On { every: Box<Every>, since: Timestamp },
 }
 
 impl Schedule {
+    /// Every so often from `since` on. `None`: there is no next time, the interval is beyond the calendar.
+    pub(crate) fn on(every: Every, since: Timestamp) -> Option<Self> {
+        every.after(since)?;
+        let every = Box::new(every);
+        Some(Self::On { every, since })
+    }
+
     /// The word of the field `state`.
     pub(crate) fn word(&self) -> &'static str {
         match self {
             Self::Undecided => "undecided",
             Self::Off => "off",
+            Self::Unreadable => "unreadable",
             Self::On { .. } => "on",
         }
     }
@@ -158,7 +168,7 @@ impl Schedule {
 }
 
 /// The words of the field `state`.
-pub(crate) const STATES: [&str; 3] = ["undecided", "off", "on"];
+pub(crate) const STATES: [&str; 4] = ["undecided", "off", "on", "unreadable"];
 
 #[cfg(test)]
 mod tests {

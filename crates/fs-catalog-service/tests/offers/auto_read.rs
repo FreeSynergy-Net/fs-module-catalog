@@ -21,9 +21,9 @@ use fs_types::{CheckedName, KindName};
 
 use crate::fixtures::*;
 
-const HOUR: u64 = 3600;
+pub(crate) const HOUR: u64 = 3600;
 
-async fn opened(
+pub(crate) async fn opened(
     dir: &Path,
     fake: Arc<Fake>,
     actor: impl ActorOfConnection + 'static,
@@ -44,7 +44,7 @@ async fn opened(
 }
 
 #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
-async fn run_command(
+pub(crate) async fn run_command(
     link: &dyn Dispatch,
     key: &str,
     args: &[(&str, &str)],
@@ -56,7 +56,7 @@ async fn run_command(
     link.send(command).await.map(|a| a.text)
 }
 
-async fn hourly(link: &dyn Dispatch) {
+pub(crate) async fn hourly(link: &dyn Dispatch) {
     let args = [("frequency", "hourly"), ("interval", "1")];
     run_command(link, "schedule.set", &args).await.unwrap();
 }
@@ -70,13 +70,13 @@ async fn page(link: &dyn Dispatch, scope: &str) -> Page {
 }
 
 /// The value `path` of the first record of `scope`.
-async fn value(link: &dyn Dispatch, scope: &str, path: &str) -> Option<String> {
+pub(crate) async fn value(link: &dyn Dispatch, scope: &str, path: &str) -> Option<String> {
     let records = page(link, scope).await.records;
     let found = records[0].values.iter().find(|v| v.path == path);
     found.map(|v| v.text.clone())
 }
 
-fn later(fake: &Fake, seconds: u64) {
+pub(crate) fn later(fake: &Fake, seconds: u64) {
     *fake.now.lock().unwrap() += seconds;
 }
 

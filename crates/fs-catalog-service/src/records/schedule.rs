@@ -13,7 +13,8 @@ const KIND: &str = "fs:CatalogSchedule";
 const NAME: &str = "reading";
 
 impl Records {
-    /// The choice as it is kept. No object = never asked. An object the data does not take reads nothing (`Off`).
+    /// The choice as it is kept. No object = never asked. An object the data does not take reads nothing
+    /// (`Unreadable`).
     ///
     /// # Errors
     /// `internal`.
@@ -22,23 +23,22 @@ impl Records {
             return Ok(Schedule::Undecided);
         };
         let text = |key: &str| object.content[key].as_str().unwrap_or_default();
-        let every = text("fs:interval")
-            .parse()
-            .ok()
-            .and_then(|n| Every::of(limits, text("fs:frequency"), n));
-        let since = text("fs:since").parse().ok();
-        Ok(match every.zip(since) {
-            Some((every, since)) => Schedule::On {
-                every: Box::new(every),
-                since,
-            },
-            None => Schedule::Off,
-        })
+        let on = || {
+            let interval = text("fs:interval").parse().ok()?;
+            let every = Every::of(limits, text("fs:frequency"), interval)?;
+            Schedule::on(every, text("fs:since").parse().ok()?)
+        };
+        Ok(match text("fs:state") {
+            "off" => Some(Schedule::Off),
+            "on" => on(),
+            _ => None,
+        }
+        .unwrap_or(Schedule::Unreadable))
     }
 
-    /// Writes the choice down; `Undecided` is never written.
+    /// Writes the choice down; only an answer of the person (`Off`, `On`) is ever written.
     pub(crate) async fn keep_schedule(&self, by: &By, now: &Schedule) -> Result<(), Refusal> {
-        let mut content = json!({ "type": KIND, "name": NAME });
+        let mut content = json!({ "type": KIND, "name": NAME, "fs:state": now.word() });
         if let Schedule::On { every, since } = now {
             content["fs:frequency"] = json!(every.frequency());
             content["fs:interval"] = json!(every.interval().to_string());
