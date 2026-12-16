@@ -8,7 +8,7 @@ use fs_kernel_catalogs::software::REFUSED_NOT_READ;
 use fs_module_catalog::{AddressKey, SourceRepository};
 
 use crate::core::Shelf;
-use crate::source_state::{SourceState, resolve};
+use crate::source_state::{NO_SOURCE, SourceState, resolve};
 
 /// Conflict: the state has to change (a read) before the question has an answer.
 const NOT_READ_YET: u16 = 409;
@@ -42,9 +42,7 @@ impl Shelf {
     /// 503: the door drops the detail of every refusal from 500 up.
     pub(crate) async fn not_read(&self) -> Refusal {
         let notice = self.empty_notice().await.ok().flatten();
-        let detail = notice
-            .as_ref()
-            .map_or("no catalog is read yet", |n| n.text().as_str());
+        let detail = notice.as_ref().map_or(NO_SOURCE, |n| n.text().as_str());
         Refusal::from_wire(REFUSED_NOT_READ, NOT_READ_YET, detail, None)
     }
 

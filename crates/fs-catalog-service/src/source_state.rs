@@ -51,6 +51,9 @@ impl Why {
     }
 }
 
+/// The name of the text that says no source is switched on.
+pub(crate) const NO_SOURCE: &str = "catalog.notice.no-source";
+
 /// The words of the field `reading`.
 pub(crate) const STATES: [&str; 4] = [NEVER_READ, READ_FAILED, READ, READ_EMPTY];
 

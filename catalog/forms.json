@@ -23,6 +23,29 @@
     ]
   },
   {
+    "name": "tiles",
+    "version": "1.1.0",
+    "type": "CatalogEntry",
+    "map": {
+      "items": "CatalogEntry",
+      "label": "label",
+      "summary": "summary",
+      "facts": [
+        "version",
+        "source"
+      ]
+    },
+    "fields": {
+      "label": "text",
+      "summary": "text",
+      "version": "text",
+      "source": "text"
+    },
+    "filters": [
+      "catalog.search"
+    ]
+  },
+  {
     "name": "single-record",
     "version": "1.2.0",
     "type": "CatalogEntry",

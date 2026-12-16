@@ -9,7 +9,7 @@ use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 use crate::core::Unit;
 use crate::handlers::{Refresh, SourceCommand, done};
 use crate::held::Held;
-use crate::source_state::{Failed, Read, Why};
+use crate::source_state::{Failed, NO_SOURCE, Read, Why};
 
 /// The source `id` as the list holds it now.
 async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
@@ -31,7 +31,7 @@ async fn note_failure(at: &Unit, source: &Source, key: &AddressKey, why: Why) {
 
 /// Fetch without the write lock (a slow or hostile server must not keep the person from switching it off), then keep
 /// the result only if the source is still the same one and the floor of NOW lets the file pass.
-pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
+async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<usize, Refusal> {
     let (source, key, floor) = {
         let _one = at.shelf.writing.lock().await;
         let source = current(&at, &id).await?;
@@ -85,9 +85,51 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     let held = Held::of(source, accepted)
         .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
     at.shelf.note_read(&key, &Read(count)).await;
-    at.shelf.accepted.write().await.insert(id.clone(), held);
-    // Said at once, not only when an installer is refused.
+    at.shelf.accepted.write().await.insert(id, held);
+    Ok(count)
+}
+
+/// How many entries were read, and whether the offers are too large to be served whole (said at once, not only when
+/// an installer is refused).
+async fn counted(at: &Unit, count: usize) -> Result<String, Refusal> {
     let large = at.shelf.offers().await?.and_then(|o| o.too_large());
-    let text = large.map_or_else(|| count.to_string(), |why| format!("{count}; {why}"));
-    Ok(done(&id, &text))
+    Ok(large.map_or_else(|| count.to_string(), |why| format!("{count}; {why}")))
+}
+
+/// `source.refresh` on one source.
+pub(crate) async fn refresh_one(at: Unit, id: SourceId) -> Result<Applied, Refusal> {
+    let count = fetch_and_keep(at.clone(), id.clone()).await?;
+    Ok(done(&id, &counted(&at, count).await?))
+}
+
+/// `source.refresh` without a record: every enabled source, each by the same road as alone. A source that fails does
+/// not stop the next one (its record says why); only when none was read the command is refused, with the first refusal.
+/// The step of the command is written by the first write of a floor; the writes after it are the owner's without one,
+/// because a step is written once.
+pub(crate) async fn refresh_all(mut at: Unit) -> Result<Applied, Refusal> {
+    let list = at.shelf.records.list().await?.list();
+    let mut read = None;
+    let mut first_refusal = None;
+    for source in list.into_iter().filter(|s| Refresh.offered_on(s)) {
+        match fetch_and_keep(at.clone(), source.id).await {
+            Ok(count) => {
+                read = Some(read.unwrap_or(0) + count);
+                at.by = at.shelf.keeper.clone();
+            }
+            Err(refusal) => {
+                first_refusal.get_or_insert(refusal);
+            }
+        }
+    }
+    match read {
+        Some(count) => {
+            let mut applied = Applied::default();
+            applied.text = counted(&at, count).await?;
+            Ok(applied)
+        }
+        None => {
+            Err(first_refusal
+                .unwrap_or_else(|| Refusal::from_wire("rejected", 422, NO_SOURCE, None)))
+        }
+    }
 }

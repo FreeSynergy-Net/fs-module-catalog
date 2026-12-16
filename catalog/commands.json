@@ -108,8 +108,8 @@
       "capability": "source.refresh",
       "help": {
         "text": {
-          "de": "Liest den signierten Katalog einer Quelle neu. Nur eine Person.",
-          "en": "Read the signed catalog of a source again. A person only."
+          "de": "Liest den signierten Katalog einer Quelle neu, ohne Angabe jeder eingeschalteten Quelle. Nur eine Person.",
+          "en": "Read the signed catalog of a source again, or of every switched-on source when none is named. A person only."
         },
         "topic": "catalog-source-refresh"
       },
@@ -121,15 +121,9 @@
           "label": "catalog.param.id",
           "order": 1,
           "path": "id",
-          "required": true,
+          "required": false,
           "type": "text"
         }
-      ],
-      "one_of": [
-        [
-          "record",
-          "id"
-        ]
       ]
     }
   ],

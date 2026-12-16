@@ -158,7 +158,7 @@ fn the_list_says_what_is_offered_and_each_source_for_itself() {
             )
             .await
             .unwrap();
-        assert_eq!(page.may, ["source.add"]);
+        assert_eq!(page.may, ["source.add", "source.refresh"]);
         let may = |id: &str| {
             let one = page.records.iter().find(|r| r.id == id).unwrap();
             let mut may = one.may.clone();

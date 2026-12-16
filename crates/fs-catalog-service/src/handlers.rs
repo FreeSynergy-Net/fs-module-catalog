@@ -16,7 +16,7 @@ use crate::core::Unit;
 use crate::ids::{source_of_record, source_record};
 use crate::once::Once;
 use crate::records::refused;
-use crate::refresh::fetch_and_keep;
+use crate::refresh::{refresh_all, refresh_one};
 
 const ARGS: ArgRules<'static> = ArgRules {
     refused: &[],
@@ -103,7 +103,7 @@ struct Add;
 struct Enable;
 /// `source.remove`: take a source away (never the reference source).
 struct Remove;
-/// `source.refresh`: read the catalog of a source again.
+/// `source.refresh`: read the catalog of a source again, or of every enabled one.
 pub(crate) struct Refresh;
 
 /// Pattern: Command - one command on the sources, and where it is offered. An offer is a hint for the menus, never a
@@ -138,6 +138,9 @@ impl SourceCommand for Remove {
 }
 
 impl SourceCommand for Refresh {
+    fn offered_on_list(&self) -> bool {
+        true
+    }
     fn offered_on(&self, source: &Source) -> bool {
         source.enabled
     }
@@ -244,10 +247,14 @@ impl Keyed for Refresh {
 impl Handler<Unit> for Refresh {
     fn run<'a>(&'a self, unit: &'a Unit, sent: &'a Stamped) -> Reply<'a, Applied> {
         Box::pin(async move {
-            let mut got = given(sent, &["id"])?;
-            let id = source_id(&take(&mut got, "id").map_err(bad)?)?;
+            // No source named (neither the record nor `id`): every enabled one.
+            let named = given(sent, &["id"])?.remove("id");
+            let named = named.map(|id| source_id(&id)).transpose()?;
             let at = unit.clone();
-            to_end(unit, fetch_and_keep(at, id)).await
+            match named {
+                Some(id) => to_end(unit, refresh_one(at, id)).await,
+                None => to_end(unit, refresh_all(at)).await,
+            }
         })
     }
 }
