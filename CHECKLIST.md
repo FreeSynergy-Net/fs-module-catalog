@@ -5,3 +5,6 @@
 - [ ] fs-texts-pack (dev-dependency of fs-catalog-service, test-only) is a git dependency on fs-tool-release rev d4eb70c6, which no tag contains: serve it in the registry or pin a tag and drop the rev (15.12.2026)
 - [ ] before the first-contact fix uses the `never-read` mark as the licence for a first contact: the reseed of a wiped store must not hand out a new one (tie the seed to the install, or keep the hostile test red) (security, before V1) (16.12.2026)
 - [ ] the notice kinds are made with status 503 (`NamedKind::fixed`) on a page that answers 200: check that no host reads the notice kind's status as an error (16.12.2026)
+- [ ] the catalog service downcasts an entry to `Offer` to get its package reference: let the entry tell it itself (a default method `package()` on `Entry` in fs-kernel-catalogs, then use it here) (16.12.2026)
+- [ ] the entry page of a component is "not found" since components are left out of the lists: keep it reachable by id, or let the dependency view link to the offer; decide before a window shows dependencies (16.12.2026)
+- [ ] the fallback detail "no catalog is read yet" (no enabled source) is a bare English string: make it a text name like the other cases (16.12.2026)
