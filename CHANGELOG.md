@@ -6,6 +6,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Working version, only lightly tested, may change.
+- Known gap (security, fixed before V1), as in 0.7.0: a deleted memory (store row or serials file) is still read as first contact, so an older signed catalog would be accepted as the new floor.
 - The module says whether a source was never read, the read failed (with the reason), or it was read and is really empty: each source record has the choices `reading` and `why`, and an empty entry or offer page carries a notice (kinds `never-read`, `read-failed`, `read-empty`, with the name of a text in en and de). A new store marks the reference source `never-read`. Nothing is fetched by itself; the offers of no read source are still refused with `not-ready`.
 - Changed (behaviour): the refusal of the offer form while no source is read keeps its word (`not-ready`), its status is 409 instead of 503 (the door drops the detail from 500 up) and its detail is now the name of the text of the case (`catalog.notice.never-read` or `catalog.why.<why>`) instead of one fixed sentence.
 - A store with a floor and no note says the catalog is not loaded, never that it was never read. Writing the read note never fails a read or replaces its refusal.
