@@ -10,6 +10,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Changed (behaviour): the refusal of the offer form while no source is read keeps its word (`not-ready`), its status is 409 instead of 503 (the door drops the detail from 500 up) and its detail is now the name of the text of the case (`catalog.notice.never-read` or `catalog.why.<why>`) instead of one fixed sentence.
 - A store with a floor and no note says the catalog is not loaded, never that it was never read. Writing the read note never fails a read or replaces its refusal.
 - The record of one entry (`single-record` of `CatalogEntry`) carries `package`, a reference of type `Package` with the offer's name, so a window can draw the install command on it.
+- Changed (behaviour): entries of the kind `component` (parts another package needs) are no longer in the entry list or on an entry page; which kinds are left out is data (`data/listing.toml`). The offers still hold them.
 - Who must move: nobody (a frontend may show the notice; the module `packages` reads only the word `not-ready`, unchanged).
 - AI help: Written with AI help, Claude Sonnet 5.5.
 

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fs_catalog_service::{CatalogCore, Records, Why, door};
 use fs_interfaces::module::{Page, PageQuery, Refusal};
 use fs_interfaces::object::{Command, Dispatch};
-use fs_kernel_catalogs::software::{OFFER_FORM, OFFER_KIND};
+use fs_kernel_catalogs::software::{ByLink, OFFER_FORM, OFFER_KIND};
 use fs_kernel_registry::Keyed as _;
 use fs_objects::{By, Envelope, OpenOptions, Query, Store, StoredObject, TursoStore, Write};
 use fs_rpc::{Caller, OsUserIsPerson, Start, own_user_id};
@@ -233,5 +233,28 @@ fn the_record_of_an_entry_refers_to_its_package() {
         let one = own.page(&kind, query).await.unwrap().records;
         let package = one[0].values.iter().find(|v| v.path == "package");
         assert_eq!(package.map(|v| v.text.as_str()), Some("app"));
+    });
+}
+
+#[test]
+fn a_component_is_not_listed_and_is_still_offered() {
+    run(async |dir, fake| {
+        let (own, reader) = started(dir, fake.clone()).await;
+        fake.serves(REFERENCE, 5, &["app", "app-simple"]);
+        assert!(refresh(own.as_ref()).await);
+        let listed = page(own.as_ref(), "entry").await.records;
+        let ids: Vec<&str> = listed.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["entry:freesynergy/app"]);
+        // The neighbour that installs still gets the component.
+        let offers = ByLink::new(reader);
+        let part = from(&offers, &any("app-simple")).await;
+        assert_eq!(part.as_deref(), Ok(REFERENCE));
+
+        // A catalog of components only lists nothing, and says so.
+        fake.serves(REFERENCE, 6, &["app-simple"]);
+        assert!(refresh(own.as_ref()).await);
+        assert_eq!(said(own.as_ref()).await, ("read-empty".to_owned(), None));
+        let empty = pair("read-empty", "catalog.notice.read-empty");
+        assert_eq!(noticed(own.as_ref()).await, Some(empty));
     });
 }

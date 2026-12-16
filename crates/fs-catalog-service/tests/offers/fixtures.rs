@@ -57,7 +57,11 @@ pub(crate) fn file(serial: u64, packages: &[&str]) -> String {
         .collect();
     let components: String = packages
         .iter()
-        .map(|id| format!(r#"<component type="desktop-application"><id>{id}</id><name>{id}</name><summary>s</summary><releases>{releases}</releases><custom><value key="fs:kind">program</value></custom></component>"#))
+        .map(|id| {
+            // A package named `...-simple` is a part another one needs.
+            let kind = if id.ends_with("-simple") { "component" } else { "program" };
+            format!(r#"<component type="desktop-application"><id>{id}</id><name>{id}</name><summary>s</summary><releases>{releases}</releases><custom><value key="fs:kind">{kind}</value></custom></component>"#)
+        })
         .collect();
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?><components version="1.0" origin="t" fs-serial="{serial}">{components}</components>"#

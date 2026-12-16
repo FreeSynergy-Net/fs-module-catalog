@@ -9,6 +9,8 @@ use fs_kernel_catalogs::software::{Offer, Provenance, TrustName};
 use fs_kernel_catalogs::{Entry, Source};
 use fs_module_catalog::{Accepted, Expiry};
 
+use crate::listing::Listing;
+
 /// The accepted catalog of one source.
 pub(crate) struct Held {
     source: Source,
@@ -33,9 +35,13 @@ impl Held {
         })
     }
 
-    /// The entries.
-    pub(crate) fn entries(&self) -> &[Box<dyn Entry>] {
-        &self.entries
+    /// The entries a person is shown. The offers ([`Self::offers`]) keep every kind.
+    pub(crate) fn listed<'a>(
+        &'a self,
+        listing: &'a Listing,
+    ) -> impl Iterator<Item = &'a dyn Entry> {
+        let all = self.entries.iter().map(AsRef::as_ref);
+        all.filter(|e| listing.shows(*e))
     }
 
     /// Where the offers of this catalog come from, if it is still the catalog of `source` as the list holds it now

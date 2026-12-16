@@ -16,6 +16,7 @@ mod description;
 mod handlers;
 mod held;
 mod ids;
+mod listing;
 #[cfg(feature = "maker")]
 mod maker;
 mod offers;

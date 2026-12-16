@@ -56,10 +56,10 @@ fn entry_view(source: &SourceId, entry: &dyn Entry) -> RecordView {
 async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
     let accepted = shelf.accepted.read().await;
     accepted.iter().find_map(|(source, held)| {
-        let mut all = held.entries().iter();
+        let mut all = held.listed(&shelf.listing);
         let entry = all.find(|e| entry_record(source, &e.id()) == id)?;
-        let mut record = entry_view(source, entry.as_ref());
-        let text = EntryDescription::of(entry.as_ref());
+        let mut record = entry_view(source, entry);
+        let text = EntryDescription::of(entry);
         record.values.push(Value::new("description", text.as_str()));
         // The install command is drawn on this reference; an entry that is no software offer has none.
         let offer = entry.as_any().downcast_ref::<Offer>();
@@ -101,8 +101,8 @@ async fn entries(shelf: &Shelf) -> Vec<RecordView> {
     accepted
         .iter()
         .flat_map(|(source, held)| {
-            let list = held.entries().iter();
-            list.map(move |e| entry_view(source, e.as_ref()))
+            let list = held.listed(&shelf.listing);
+            list.map(move |e| entry_view(source, e))
         })
         .collect()
 }

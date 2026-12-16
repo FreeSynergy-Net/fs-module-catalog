@@ -1,0 +1,3 @@
+# The kinds of an entry (`fs:kind`) that are not listed to the person. The default, shipped as data.
+# A component is a part another package needs: it stays an offer, so the installer can still resolve it.
+unlisted_kinds = ["component"]

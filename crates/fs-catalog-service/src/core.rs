@@ -28,6 +28,7 @@ use tokio::sync::{Mutex, RwLock};
 use crate::handlers::handlers;
 use crate::held::Held;
 use crate::ids::CatalogKinds;
+use crate::listing::Listing;
 use crate::pages::Drawn;
 use crate::reading::Reading;
 use crate::records::Records;
@@ -56,6 +57,8 @@ pub(crate) struct Shelf {
     /// The owner without a step: who writes the read states.
     pub(crate) keeper: By,
     pub(crate) reading: Arc<dyn Reading>,
+    /// What of the entries a person is shown.
+    pub(crate) listing: Listing,
     /// One change of sources or floors at a time.
     pub(crate) writing: Mutex<()>,
     /// The catalog accepted per source: since the start, or read back from what is kept.
@@ -101,6 +104,7 @@ impl CatalogCore {
                 records,
                 keeper: By::new(owner.id.canonical(), owner.clone()),
                 reading,
+                listing: Listing::built_in(),
                 writing: Mutex::new(()),
                 accepted: RwLock::default(),
             }),

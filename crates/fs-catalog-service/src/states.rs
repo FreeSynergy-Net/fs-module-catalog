@@ -25,7 +25,7 @@ impl Shelf {
         let held = accepted
             .get(&source.id)
             .filter(|h| h.vouches_for(source, now).is_some())
-            .map(|h| h.entries().len());
+            .map(|h| h.listed(&self.listing).count());
         Ok(resolve(written.as_ref(), held, floor))
     }
 
