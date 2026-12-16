@@ -55,6 +55,7 @@ async fn refresh(link: &dyn Dispatch) -> bool {
     refreshed(link).await.is_ok()
 }
 
+#[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 async fn refreshed(link: &dyn Dispatch) -> Result<(), Refusal> {
     let kind = KindName::parse("CatalogSource").unwrap();
     let key = CommandKey::parse("source.refresh").unwrap();
@@ -74,7 +75,7 @@ async fn offers_refused(link: &dyn Dispatch) -> (String, u16, String) {
 }
 
 fn not_ready(text: &str) -> (String, u16, String) {
-    ("not-ready".to_owned(), 503, text.to_owned())
+    ("not-ready".to_owned(), 409, text.to_owned())
 }
 
 async fn store_of(dir: &Path) -> TursoStore {
@@ -175,7 +176,7 @@ fn a_floor_without_a_note_is_not_loaded_never_never_read() {
             });
             let writes = writes.collect();
             Store::write_by(&store, &owner(), writes).await.unwrap();
-            assert!(notes(&store).await.is_empty());
+            assert_eq!(notes(&store).await.len(), 0);
         }
         fake.files.lock().unwrap().clear();
         let (own, _) = started(dir, fake.clone()).await;
@@ -196,7 +197,7 @@ fn a_note_that_cannot_be_written_changes_nothing_of_the_read() {
         let own = door.linked(door.ports().seat(&caller, None).map(Rc::new));
         // More notes than the repository reads: every write of one fails from here on.
         let full = (0..1000).map(|n| {
-            let envelope = Envelope::new("fs:CatalogReading", &format!("full-{n}"));
+            let envelope = Envelope::new("fs:CatalogReading", format!("full-{n}"));
             let content = serde_json::json!({ "type": "fs:CatalogReading" });
             let object = StoredObject::new(envelope, "application/activity+json", content);
             Write::Put {

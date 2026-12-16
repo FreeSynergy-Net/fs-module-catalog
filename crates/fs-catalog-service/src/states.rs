@@ -10,6 +10,9 @@ use fs_module_catalog::{AddressKey, SourceRepository};
 use crate::core::Shelf;
 use crate::source_state::{SourceState, resolve};
 
+/// Conflict: the state has to change (a read) before the question has an answer.
+const NOT_READ_YET: u16 = 409;
+
 impl Shelf {
     /// The state of one source now.
     pub(crate) async fn state_of(&self, source: &Source) -> Result<Box<dyn SourceState>, Refusal> {
@@ -35,13 +38,14 @@ impl Shelf {
     }
 
     /// The refusal of the offer form while no source is read. The word stays `not-ready` (the neighbour that installs
-    /// reads it); the detail is the name of the text of the case (never read, or why the read failed).
+    /// reads it); the detail is the name of the text of the case (never read, or why the read failed). Status 409, not
+    /// 503: the door drops the detail of every refusal from 500 up.
     pub(crate) async fn not_read(&self) -> Refusal {
         let notice = self.empty_notice().await.ok().flatten();
         let detail = notice
             .as_ref()
             .map_or("no catalog is read yet", |n| n.text().as_str());
-        Refusal::from_wire(REFUSED_NOT_READ, 503, detail, None)
+        Refusal::from_wire(REFUSED_NOT_READ, NOT_READ_YET, detail, None)
     }
 
     /// Why a page over the enabled sources is empty; `None` while no source is enabled.
