@@ -39,3 +39,17 @@ catalog.param.id = Short name
 catalog.param.url = Address
 catalog.param.enabled = Switched on
 catalog.package = Package
+# Read state of a source (field reading, its reason why, the notice of an empty page)
+catalog.reading = Read state
+catalog.reading.never-read = Never read
+catalog.reading.read-failed = Reading failed
+catalog.reading.read-empty = Read, nothing in it
+catalog.reading.read = Read
+catalog.why = Reason
+catalog.why.unreachable = The source could not be reached.
+catalog.why.not-trusted = The catalog of the source is not trusted.
+catalog.why.unreadable = The catalog of the source cannot be read.
+catalog.why.not-loaded = The catalog read before is not loaded any more.
+catalog.why.other = Reading the source failed.
+catalog.notice.never-read = No source has been read yet.
+catalog.notice.read-empty = The sources were read and offer nothing.

@@ -9,13 +9,47 @@ use fs_kernel_catalogs::software::OrderKey;
 use fs_kernel_catalogs::{Exchange, Source};
 use fs_kernel_registry::{Keyed, Registry};
 use fs_module_catalog::{
-    Accepted, CatalogReader, Delivery, GitDelivery, HeldFloor, TrustedKeys, standard_trust,
+    Accepted, CatalogReader, Delivery, GitDelivery, HeldFloor, ReadRefusal, TrustedKeys,
+    standard_trust,
 };
+
+use crate::source_state::Why;
 
 /// The name of the catalog file in a source.
 const CATALOG_FILE: &str = "catalog.xml";
 /// The name of the version order of an `AppStream` catalog.
 const APPSTREAM: &str = "appstream";
+
+/// Pattern: Value Object - a read that did not work: the reason a person is told, and the text of the refusal.
+#[derive(Clone, Debug)]
+pub struct ReadFailure {
+    /// The reason.
+    pub why: Why,
+    /// What the refusal says.
+    pub detail: String,
+}
+
+impl ReadFailure {
+    fn other(detail: String) -> Self {
+        let why = Why::Other;
+        Self { why, detail }
+    }
+}
+
+impl From<ReadRefusal> for ReadFailure {
+    fn from(refusal: ReadRefusal) -> Self {
+        let why = match refusal {
+            ReadRefusal::Delivery(_) => Why::Unreachable,
+            ReadRefusal::Trust(_) => Why::NotTrusted,
+            ReadRefusal::Catalog(_) | ReadRefusal::TooLarge | ReadRefusal::NoFormat(_) => {
+                Why::Unreadable
+            }
+            ReadRefusal::Disabled | ReadRefusal::NoTrust(_) | ReadRefusal::Memory(_) => Why::Other,
+        };
+        let detail = format!("{refusal:?}");
+        Self { why, detail }
+    }
+}
 
 /// Pattern: Strategy – reads one source over its floor. Blocking: the service calls it on a thread of its own.
 pub trait Reading: Send + Sync {
@@ -24,6 +58,14 @@ pub trait Reading: Send + Sync {
     /// # Errors
     /// Text: why nothing was accepted.
     fn read(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String>;
+
+    /// As [`Self::read`], with the reason a person is told. The default knows no reason.
+    ///
+    /// # Errors
+    /// [`ReadFailure`].
+    fn read_or_why(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, ReadFailure> {
+        self.read(source, floor).map_err(ReadFailure::other)
+    }
 
     /// The same flow over what the last read left on this machine; nothing is fetched. The default keeps nothing.
     ///
@@ -72,34 +114,40 @@ impl SignedReading {
         source: &Source,
         floor: HeldFloor,
         made: impl FnOnce(GitDelivery) -> Box<dyn Delivery>,
-    ) -> Result<Accepted, String> {
-        let trust = standard_trust(TrustedKeys::builtin(), self.tuf_root()?)
-            .map_err(|e| format!("{e:?}"))?;
+    ) -> Result<Accepted, ReadFailure> {
+        let tuf = self.tuf_root().map_err(ReadFailure::other)?;
+        let trust = standard_trust(TrustedKeys::builtin(), tuf)
+            .map_err(|e| ReadFailure::other(format!("{e:?}")))?;
         let format = AppStreamCollection::new();
         let key = format.key().to_owned();
         let mut formats: Registry<dyn Exchange> = Registry::new();
         formats
             .register(Box::new(format))
-            .map_err(|e| format!("{e:?}"))?;
+            .map_err(|e| ReadFailure::other(format!("{e:?}")))?;
         let delivery = made(GitDelivery::new(&self.data).with_catalog(&key, CATALOG_FILE));
         let now = self
             .now()
             .duration_since(UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
+            .map_err(|e| ReadFailure::other(e.to_string()))?
             .as_secs();
         CatalogReader::new(trust.objects, formats, delivery, Box::new(floor))
             .demanding(&trust.demand)
             .read(source, &key, now)
-            .map_err(|e| format!("{e:?}"))
+            .map_err(ReadFailure::from)
     }
 }
 
 impl Reading for SignedReading {
     fn read(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
+        self.read_or_why(source, floor).map_err(|f| f.detail)
+    }
+
+    fn read_or_why(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, ReadFailure> {
         self.over(source, floor, |git| Box::new(git))
     }
 
     fn kept(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
         self.over(source, floor, |git| Box::new(git.kept()))
+            .map_err(|f| f.detail)
     }
 }

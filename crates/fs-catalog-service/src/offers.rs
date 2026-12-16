@@ -224,7 +224,11 @@ impl Drawn for OfferTree {
         Box::pin(async move {
             let not_read =
                 || Refusal::from_wire(REFUSED_NOT_READ, 503, "no catalog is read yet", None);
-            shelf.offers().await?.ok_or_else(not_read)?.cut(query)
+            let mut page = shelf.offers().await?.ok_or_else(not_read)?.cut(query)?;
+            if page.records.is_empty() {
+                page.notice = shelf.empty_notice().await?;
+            }
+            Ok(page)
         })
     }
 }

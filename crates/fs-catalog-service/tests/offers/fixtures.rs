@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fs_catalog_appstream::AppStreamCollection;
-use fs_catalog_service::{CatalogCore, Reading, Records, door};
+use fs_catalog_service::{CatalogCore, ReadFailure, Reading, Records, Why, door};
 use fs_interfaces::module::Value;
 use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferRef, OfferRefusal, Offers, PackageName};
@@ -86,6 +86,8 @@ pub(crate) struct Fake {
     pub(crate) ends: Mutex<BTreeMap<String, u64>>,
     /// The clock of the module, in seconds.
     pub(crate) now: Mutex<u64>,
+    /// Why every read fails, while set.
+    pub(crate) down: Mutex<Option<Why>>,
 }
 
 impl Fake {
@@ -105,6 +107,17 @@ impl Reading for Fake {
             expires: self.ends.lock().unwrap().get(&source.id.0).copied(),
         });
         Ok(accepted)
+    }
+
+    fn read_or_why(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, ReadFailure> {
+        let (why, detail) = match *self.down.lock().unwrap() {
+            Some(why) => (why, "down".to_owned()),
+            None => match self.read(source, floor) {
+                Ok(accepted) => return Ok(accepted),
+                Err(detail) => (Why::Other, detail),
+            },
+        };
+        Err(ReadFailure { why, detail })
     }
 
     fn now(&self) -> SystemTime {

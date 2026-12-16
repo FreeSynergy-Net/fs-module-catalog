@@ -110,14 +110,18 @@
       "columns": [
         "url",
         "state",
-        "reference"
+        "reference",
+        "reading",
+        "why"
       ]
     },
     "fields": {
       "label": "text",
       "url": "text",
       "state": "bool",
-      "reference": "bool"
+      "reference": "bool",
+      "reading": "choice",
+      "why": "choice"
     }
   },
   {
@@ -130,14 +134,18 @@
       "fields": [
         "url",
         "state",
-        "reference"
+        "reference",
+        "reading",
+        "why"
       ]
     },
     "fields": {
       "label": "text",
       "url": "text",
       "state": "bool",
-      "reference": "bool"
+      "reference": "bool",
+      "reading": "choice",
+      "why": "choice"
     }
   }
 ]

@@ -9,6 +9,7 @@ use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 use crate::core::Unit;
 use crate::handlers::{Refresh, SourceCommand, done};
 use crate::held::Held;
+use crate::source_state::{Failed, Read, Why};
 
 /// The source `id` as the list holds it now.
 async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
@@ -16,6 +17,22 @@ async fn current(at: &Unit, id: &SourceId) -> Result<Source, Refusal> {
     list.into_iter()
         .find(|s| &s.id == id)
         .ok_or_else(|| Refusal::from_wire("unknown-record", 404, "no such source", None))
+}
+
+/// The failed read is written down, if the source is still the one that was read.
+async fn note_failure(
+    at: &Unit,
+    source: &Source,
+    key: &AddressKey,
+    why: Why,
+) -> Result<(), Refusal> {
+    let _one = at.shelf.writing.lock().await;
+    let now = at.shelf.records.list().await?.list();
+    if !now.contains(source) {
+        return Ok(());
+    }
+    let state = Failed(why);
+    at.shelf.records.note(&at.shelf.keeper, key, &state).await
 }
 
 /// Fetch without the write lock (a slow or hostile server must not keep the person from switching it off), then keep
@@ -39,10 +56,17 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     let reading = at.shelf.reading.clone();
     let asked = source.clone();
     // Network and Git block: never on the module's thread.
-    let accepted = tokio::task::spawn_blocking(move || reading.read(&asked, floor))
+    let read = tokio::task::spawn_blocking(move || reading.read_or_why(&asked, floor))
         .await
-        .map_err(|e| Refusal::from_wire("internal", 500, &e.to_string(), None))?
-        .map_err(|why| Refusal::from_wire("rejected", 422, &why, None))?;
+        .map_err(|e| Refusal::from_wire("internal", 500, &e.to_string(), None))?;
+    let accepted = match read {
+        Ok(accepted) => accepted,
+        Err(failure) => {
+            note_failure(&at, &source, &key, failure.why).await?;
+            let refusal = Refusal::from_wire("rejected", 422, &failure.detail, None);
+            return Err(refusal);
+        }
+    };
     let proof = accepted
         .vouched
         .first()
@@ -66,6 +90,11 @@ pub(crate) async fn fetch_and_keep(at: Unit, id: SourceId) -> Result<Applied, Re
     let count = accepted.entries.len();
     let held = Held::of(source, accepted)
         .ok_or_else(|| Refusal::from_wire("internal", 500, "accepted without proof", None))?;
+    let state = Read(count);
+    at.shelf
+        .records
+        .note(&at.shelf.keeper, &key, &state)
+        .await?;
     at.shelf.accepted.write().await.insert(id.clone(), held);
     // Said at once, not only when an installer is refused.
     let large = at.shelf.offers().await?.and_then(|o| o.too_large());

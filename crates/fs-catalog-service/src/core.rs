@@ -53,6 +53,8 @@ pub(crate) fn published() -> KindSet {
 /// What the commands and the pages share.
 pub(crate) struct Shelf {
     pub(crate) records: Records,
+    /// The owner without a step: who writes the read states.
+    pub(crate) keeper: By,
     pub(crate) reading: Arc<dyn Reading>,
     /// One change of sources or floors at a time.
     pub(crate) writing: Mutex<()>,
@@ -97,6 +99,7 @@ impl CatalogCore {
         Self {
             shelf: Arc::new(Shelf {
                 records,
+                keeper: By::new(owner.id.canonical(), owner.clone()),
                 reading,
                 writing: Mutex::new(()),
                 accepted: RwLock::default(),

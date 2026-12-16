@@ -77,6 +77,13 @@ fn every_declared_word_is_said_in_both_languages() {
     for d in type_registry().iter() {
         words.insert(d.label.clone());
         words.extend(d.fields.iter().map(|f| f.label.clone()));
+        for f in &d.fields {
+            words.extend(f.choices.iter().map(|c| format!("{}.{c}", f.label)));
+        }
+    }
+    // The texts a page notice names beside the reasons (`catalog.why.*`, the choices above).
+    for name in ["never-read", "read-empty"] {
+        words.insert(format!("catalog.notice.{name}"));
     }
     let commands = files.iter().find(|f| f.0 == "commands.json").unwrap().1;
     let v: serde_json::Value = serde_json::from_slice(commands).unwrap();

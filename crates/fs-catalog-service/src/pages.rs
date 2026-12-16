@@ -19,6 +19,7 @@ use crate::description::EntryDescription;
 use crate::handlers::{offered_on, offered_on_list};
 use crate::ids::{entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
+use crate::source_state::SourceState;
 use crate::version::EntryVersion;
 
 /// The most records of one page.
@@ -64,15 +65,17 @@ async fn one_entry(shelf: &Shelf, id: &str) -> Option<RecordView> {
 }
 
 /// One source as a record of the type `CatalogSource`, with the commands offered on it.
-fn source_view(source: &Source) -> RecordView {
+fn source_view(source: &Source, state: &dyn SourceState) -> RecordView {
     // Yes or no is the value object `Flag`: a window shows it in its own language, nobody compares words.
     let (on, shipped) = (Flag::from(source.enabled), Flag::from(source.reference));
-    let values = vec![
+    let mut values = vec![
         Value::new("label", &source.id.0),
         Value::new("url", &source.url),
         Value::new("state", &on.canonical()),
         Value::new("reference", &shipped.canonical()),
+        Value::new("reading", state.word()),
     ];
+    values.extend(state.why().map(|why| Value::new("why", why.word())));
     let mut record = view(source_record(&source.id), values);
     record.may = offered_on(source);
     record
@@ -80,7 +83,12 @@ fn source_view(source: &Source) -> RecordView {
 
 async fn sources(shelf: &Shelf) -> Result<Vec<RecordView>, Refusal> {
     let list = shelf.records.list().await?.list();
-    Ok(list.iter().map(source_view).collect())
+    let mut views = Vec::new();
+    for source in &list {
+        let state = shelf.state_of(source).await?;
+        views.push(source_view(source, state.as_ref()));
+    }
+    Ok(views)
 }
 
 async fn entries(shelf: &Shelf) -> Vec<RecordView> {
@@ -140,7 +148,13 @@ impl Drawn for Rows {
                     page.may = offered_on_list();
                     Ok(page)
                 }
-                "" | "entry" => cut(entries(shelf).await, query),
+                "" | "entry" => {
+                    let mut page = cut(entries(shelf).await, query)?;
+                    if page.total == Some(0) {
+                        page.notice = shelf.empty_notice().await?;
+                    }
+                    Ok(page)
+                }
                 _ => Err(Refusal::from_wire(
                     "unknown-scope",
                     404,

@@ -5,6 +5,7 @@
 #![cfg(unix)]
 
 mod fixtures;
+mod read_state;
 
 use fixtures::*;
 use fs_catalog_service::CatalogKinds;

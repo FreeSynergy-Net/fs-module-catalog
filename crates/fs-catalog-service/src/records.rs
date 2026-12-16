@@ -16,8 +16,11 @@ use fs_objects::{
 };
 use serde_json::json;
 
+use crate::source_state::{SourceState, Why, Written};
+
 const SOURCE: &str = "fs:CatalogSource";
 const FLOOR: &str = "fs:CatalogFloor";
+const READING: &str = "fs:CatalogReading";
 const MEDIA_TYPE: &str = "application/activity+json";
 /// More sources than a person keeps; a list that reaches it is refused, never cut.
 const MOST: usize = 1000;
@@ -221,6 +224,45 @@ impl Records {
             "fs:digest": seen.digest.as_str(),
         });
         self.put(by, FLOOR, key.as_str(), content).await
+    }
+
+    /// Whether nothing was ever written: no source, no floor, no read.
+    pub(crate) async fn untouched(&self) -> Result<bool, Refusal> {
+        for kind in [SOURCE, FLOOR, READING] {
+            if !self.of_type(kind).await?.is_empty() {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// What is written of the last read of an address.
+    pub(crate) async fn written(&self, key: &AddressKey) -> Result<Option<Written>, Refusal> {
+        let object = self.object_of(READING, key.as_str()).await?;
+        Ok(object.map(|o| {
+            let text = |name: &str| o.content[name].as_str().unwrap_or_default().to_owned();
+            Written {
+                state: text("fs:state"),
+                why: text("fs:why"),
+            }
+        }))
+    }
+
+    /// Writes down the state of the last read of an address. `by` carries no step: the step of a command belongs to
+    /// the write that does what it asked.
+    pub(crate) async fn note(
+        &self,
+        by: &By,
+        key: &AddressKey,
+        state: &dyn SourceState,
+    ) -> Result<(), Refusal> {
+        let content = json!({
+            "type": READING,
+            "url": key.as_str(),
+            "fs:state": state.word(),
+            "fs:why": state.why().map_or("", Why::word),
+        });
+        self.put(by, READING, key.as_str(), content).await
     }
 }
 

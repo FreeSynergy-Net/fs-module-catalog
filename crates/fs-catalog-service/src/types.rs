@@ -5,6 +5,8 @@
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
 use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
+use crate::source_state::{STATES, Why};
+
 fn described(name: &str, standard: &str, fields: &[(&str, BasicType)]) -> TypeDescription {
     fields.iter().fold(
         TypeDescription::new(name, "catalog", standard, "catalog"),
@@ -16,6 +18,20 @@ fn described(name: &str, standard: &str, fields: &[(&str, BasicType)]) -> TypeDe
             )
         },
     )
+}
+
+/// The two choices of a source that say whether and why it is (not) read.
+fn with_read_state(source: TypeDescription) -> TypeDescription {
+    let choice = |name: &str, keys: &[&str]| {
+        FieldDescription::new(name, BasicType::Choice)
+            .label(&format!("catalog.{name}"))
+            .choices(keys)
+            .read_only()
+    };
+    let whys = Why::ALL.map(Why::word);
+    source
+        .field(choice("reading", &STATES))
+        .field(choice("why", &whys))
 }
 
 /// The name of a field of a type for a channel of the form: a type takes no `-` there, its label keeps it.
@@ -76,7 +92,7 @@ fn offer() -> TypeDescription {
 pub fn type_registry() -> TypeRegistry {
     let mut all = TypeRegistry::new();
     for one in [
-        described(
+        with_read_state(described(
             "CatalogSource",
             "ActivityStreams 2.0",
             &[
@@ -85,7 +101,7 @@ pub fn type_registry() -> TypeRegistry {
                 ("state", BasicType::Flag),
                 ("reference", BasicType::Flag),
             ],
-        ),
+        )),
         described(
             "CatalogEntry",
             "AppStream",

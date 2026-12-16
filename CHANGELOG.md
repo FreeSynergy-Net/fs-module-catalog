@@ -2,6 +2,14 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- The module says whether a source was never read, the read failed (with the reason), or it was read and is really empty: each source record has the choices `reading` and `why`, and an empty entry or offer page carries a notice (kinds `never-read`, `read-failed`, `read-empty`, with the name of a text in en and de). A new store marks the reference source `never-read`. Nothing is fetched by itself; the offers of no read source are still refused with `not-ready`.
+- Who must move: nobody (a frontend may show the notice).
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.7.0
 
 ### English

@@ -39,3 +39,17 @@ catalog.param.id = Kurzname
 catalog.param.url = Adresse
 catalog.param.enabled = Eingeschaltet
 catalog.package = Paket
+# Lesestand einer Quelle (Feld reading, sein Grund why, der Hinweis einer leeren Seite)
+catalog.reading = Lesestand
+catalog.reading.never-read = Noch nie gelesen
+catalog.reading.read-failed = Lesen fehlgeschlagen
+catalog.reading.read-empty = Gelesen, nichts darin
+catalog.reading.read = Gelesen
+catalog.why = Grund
+catalog.why.unreachable = Die Quelle war nicht erreichbar.
+catalog.why.not-trusted = Dem Katalog der Quelle wird nicht vertraut.
+catalog.why.unreadable = Der Katalog der Quelle ist nicht lesbar.
+catalog.why.not-loaded = Der zuvor gelesene Katalog ist nicht mehr geladen.
+catalog.why.other = Das Lesen der Quelle ist fehlgeschlagen.
+catalog.notice.never-read = Noch wurde keine Quelle gelesen.
+catalog.notice.read-empty = Die Quellen sind gelesen und bieten nichts an.

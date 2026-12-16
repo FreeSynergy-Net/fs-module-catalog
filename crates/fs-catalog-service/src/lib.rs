@@ -27,7 +27,9 @@ mod records;
 mod refresh;
 mod restore;
 mod search;
+mod source_state;
 mod start;
+mod states;
 mod types;
 mod version;
 
@@ -36,7 +38,8 @@ pub use core::CatalogCore;
 pub use ids::CatalogKinds;
 #[cfg(feature = "maker")]
 pub use maker::{CatalogMaker, maker};
-pub use reading::{Reading, SignedReading};
+pub use reading::{ReadFailure, Reading, SignedReading};
 pub use records::Records;
+pub use source_state::Why;
 pub use start::CatalogModule;
 pub use types::type_registry;
