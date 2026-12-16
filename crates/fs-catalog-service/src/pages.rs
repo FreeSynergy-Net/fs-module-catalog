@@ -1,5 +1,5 @@
-//! The records the module draws: the sources and the entries as `rows`, one entry as `single-record`, the offers as
-//! `offer` (`offers.rs`).
+//! The records the module draws: the sources and the entries as `rows`, the entries also as `tiles`, one entry as
+//! `single-record`, the offers as `offer` (`offers.rs`).
 //!
 //! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the module as `RecordView`).
 //! Which list `rows` shows is its scope: `source`, or `entry` (also the empty scope).
@@ -27,10 +27,12 @@ use crate::version::EntryVersion;
 const PAGE: usize = 200;
 
 const ROWS: &str = "rows@1.0.0";
+const TILES: &str = "tiles@1.1.0";
 
-/// Whether `form` is the one that can be searched.
-pub(crate) fn is_rows(form: &str) -> bool {
-    FormKey::parse(form) == FormKey::parse(ROWS)
+/// Whether `form` is one that can be searched: a list of records.
+pub(crate) fn searchable(form: &str) -> bool {
+    let asked = FormKey::parse(form);
+    [ROWS, TILES].iter().any(|one| FormKey::parse(one) == asked)
 }
 
 fn view(id: String, values: Vec<Value>) -> RecordView {
@@ -107,6 +109,19 @@ async fn entries(shelf: &Shelf) -> Vec<RecordView> {
         .collect()
 }
 
+/// A page of the entries, and why it is empty when it is: what `rows` and `tiles` share.
+async fn entry_page(shelf: &Shelf, query: &PageQuery) -> Result<Page, Refusal> {
+    let mut page = cut(entries(shelf).await, query)?;
+    if page.total == Some(0) {
+        page.notice = shelf.empty_notice().await?;
+    }
+    Ok(page)
+}
+
+fn unknown_scope(said: &str) -> Refusal {
+    Refusal::from_wire("unknown-scope", 404, said, None)
+}
+
 /// One page; the cursor is the number of records before it.
 fn cut(all: Vec<RecordView>, query: &PageQuery) -> Result<Page, Refusal> {
     let from: usize = if query.cursor.is_empty() {
@@ -140,6 +155,8 @@ pub(crate) trait Drawn: Send + Sync {
 
 /// `rows`: the list of its scope.
 struct Rows;
+/// `tiles`: the entries only, the same records as `rows`; the channels are mapped in `catalog/forms.json`.
+struct Tiles;
 /// `single-record`: the source or entry its scope names.
 struct One;
 
@@ -153,19 +170,19 @@ impl Drawn for Rows {
                     page.may = offered_on_list();
                     Ok(page)
                 }
-                "" | "entry" => {
-                    let mut page = cut(entries(shelf).await, query)?;
-                    if page.total == Some(0) {
-                        page.notice = shelf.empty_notice().await?;
-                    }
-                    Ok(page)
-                }
-                _ => Err(Refusal::from_wire(
-                    "unknown-scope",
-                    404,
-                    "source or entry",
-                    None,
-                )),
+                "" | "entry" => entry_page(shelf, query).await,
+                _ => Err(unknown_scope("source or entry")),
+            }
+        })
+    }
+}
+
+impl Drawn for Tiles {
+    fn page<'a>(&'a self, shelf: &'a Shelf, query: &'a PageQuery) -> Reply<'a, Page> {
+        Box::pin(async move {
+            match query.scope.as_str() {
+                "" | "entry" => entry_page(shelf, query).await,
+                _ => Err(unknown_scope("entry")),
             }
         })
     }
@@ -191,9 +208,10 @@ impl Drawn for One {
 
 /// The forms of the module: the ONE place of registration.
 pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
-    let all: [(&str, Box<dyn Drawn>); 3] = [
+    let all: [(&str, Box<dyn Drawn>); 4] = [
         (OFFER_FORM, Box::new(OfferTree)),
         (ROWS, Box::new(Rows)),
+        (TILES, Box::new(Tiles)),
         ("single-record@1.2.0", Box::new(One)),
     ];
     let mut table = FormTable::new();

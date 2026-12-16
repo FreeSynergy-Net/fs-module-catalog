@@ -38,3 +38,38 @@ fn every_field_type_word_of_the_forms_is_known() {
         "no field read: the test would pass on an empty file"
     );
 }
+
+/// The tiles fill the shared form of the contract (`forms.txt`): only its channels, all the required ones, arts that fit.
+#[test]
+fn the_tiles_fill_the_shared_form() {
+    let forms: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog/forms.json")).unwrap();
+    let all = forms.as_array().expect("a list");
+    let tiles = all.iter().find(|f| f["name"] == "tiles").expect("tiles");
+    let key = format!("tiles@{}", tiles["version"].as_str().unwrap());
+    let contract = fs_interfaces::forms::find_key(&key).expect("a form of the contract");
+    let map = tiles["map"].as_object().unwrap();
+    for channel in contract.required() {
+        assert!(map.contains_key(&channel.name), "{}", channel.name);
+    }
+    for (name, mapped) in map {
+        let channel = contract.channel(name).expect("a channel of the contract");
+        if name == "items" {
+            continue;
+        }
+        let fields: Vec<&str> = mapped.as_array().map_or_else(
+            || vec![mapped.as_str().unwrap()],
+            |list| list.iter().map(|f| f.as_str().unwrap()).collect(),
+        );
+        assert!(channel.count.allows(fields.len()), "{name}");
+        for field in fields {
+            let word = tiles["fields"][field].as_str().expect("a named field");
+            assert!(
+                channel
+                    .arts
+                    .iter()
+                    .any(|a| a.allowed_basics().contains(&word))
+            );
+        }
+    }
+}

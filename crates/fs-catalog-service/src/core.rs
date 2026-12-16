@@ -137,7 +137,7 @@ impl ModuleRead for CatalogCore {
     }
 
     fn filters(&self, form: &str) -> Option<&Registry<dyn ConditionMaker>> {
-        crate::pages::is_rows(form).then_some(&self.search)
+        crate::pages::searchable(form).then_some(&self.search)
     }
 
     async fn page(&self, _cx: &Context, query: PageQuery) -> Result<Page, Refusal> {
