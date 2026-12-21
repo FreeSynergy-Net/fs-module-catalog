@@ -20,3 +20,4 @@
 - [ ] automatic read, clock set back: `since` is the time of the last read, so after a clock that was wrong forward is corrected `next` lies far ahead and nothing is read until then; cap `since` at now, or `next` at now + interval (review B3) (16.12.2026)
 - [ ] `Schedule` and `ReadBy` are matched in several places: make them State objects (a `Choice` trait) at the next touch, §7a.2 (review B4) (16.12.2026)
 - [ ] test that a person who is not the owner is refused on `schedule.set` (this command switches the network on) (review B5) (16.12.2026)
+- [ ] (21.12.2026, settings track) The "read automatically every N" schedule is stored in this module's own store (`CatalogSchedule`), not as a setting. By CUT-settings (`.scratch/ideas/CUT-settings.md`) it is a settings value owned by the catalog (a non-kind owner key now, a kind owner from ST-5), read through fs-module-setting; `schedule.set` becomes a workflow over `value.set`. Keep the owner-only refusal (review B5).
