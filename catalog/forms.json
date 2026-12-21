@@ -126,6 +126,24 @@
     }
   },
   {
+    "name": "declared",
+    "version": "1.0.0",
+    "type": "SoftwareDeclared",
+    "map": {
+      "items": "SoftwareDeclared",
+      "parent": "parent",
+      "part": "part",
+      "name": "name",
+      "basic": "basic"
+    },
+    "fields": {
+      "parent": "reference",
+      "part": "text",
+      "name": "text",
+      "basic": "text"
+    }
+  },
+  {
     "name": "rows",
     "version": "1.0.0",
     "type": "CatalogSource",

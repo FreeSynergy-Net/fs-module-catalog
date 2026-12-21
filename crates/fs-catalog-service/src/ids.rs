@@ -12,8 +12,11 @@ use fs_types::{CheckedName, KindName};
 
 const SOURCE_PREFIX: &str = "source:";
 const ENTRY_PREFIX: &str = "entry:";
+/// A record of what a package declares: this prefix, then the offer id, then `#<n>` per level.
+pub(crate) const DECLARED_PREFIX: &str = "declared:";
 pub(crate) const SOURCE_KIND: &str = "CatalogSource";
 pub(crate) const ENTRY_KIND: &str = "CatalogEntry";
+pub(crate) const DECLARED_KIND: &str = "SoftwareDeclared";
 pub(crate) const SCHEDULE_KIND: &str = "CatalogSchedule";
 /// The one record of the person's choice of the automatic read.
 pub(crate) const SCHEDULE_RECORD: &str = "schedule:reading";
@@ -52,6 +55,11 @@ impl RecordKinds for CatalogKinds {
             ENTRY_KIND
         } else if record == SCHEDULE_RECORD {
             SCHEDULE_KIND
+        } else if record
+            .strip_prefix(DECLARED_PREFIX)
+            .is_some_and(offer_shaped)
+        {
+            DECLARED_KIND
         } else if offer_shaped(record) {
             OFFER_KIND
         } else {

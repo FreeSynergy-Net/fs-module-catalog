@@ -5,7 +5,7 @@
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
 use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
-use crate::ids::SCHEDULE_KIND;
+use crate::ids::{DECLARED_KIND, SCHEDULE_KIND};
 use crate::schedule::{Limits, STATES as STATES_OF_CHOICE};
 use crate::source_state::{STATES, Why};
 
@@ -110,6 +110,20 @@ fn offer() -> TypeDescription {
     typed.field(package())
 }
 
+/// One record of what a package declares (`declared@1.0.0`): what the package CLAIMS, never a check.
+fn declared() -> TypeDescription {
+    let text = |name: &str, basic: BasicType| {
+        FieldDescription::new(name, basic)
+            .label(&format!("catalog.{name}"))
+            .read_only()
+    };
+    TypeDescription::new(DECLARED_KIND, "catalog", "AppStream", "catalog.declared")
+        .field(text("parent", BasicType::Reference))
+        .field(text("part", BasicType::Text))
+        .field(text("name", BasicType::Text))
+        .field(text("basic", BasicType::Text))
+}
+
 /// The reference to the package, on an offer and on the entry of an offer.
 fn package() -> FieldDescription {
     FieldDescription::new(PACKAGE_FIELD, BasicType::Reference)
@@ -118,7 +132,7 @@ fn package() -> FieldDescription {
         .read_only()
 }
 
-/// The types `CatalogSource`, `CatalogEntry`, `SoftwareOffer` and `CatalogSchedule`.
+/// The types `CatalogSource`, `CatalogEntry`, `SoftwareOffer`, `SoftwareDeclared` and `CatalogSchedule`.
 ///
 /// # Panics
 /// Never: the names are constants and different.
@@ -149,6 +163,7 @@ pub fn type_registry() -> TypeRegistry {
         )
         .field(package()),
         offer(),
+        declared(),
         schedule(),
     ] {
         all.add(one).expect("different types");

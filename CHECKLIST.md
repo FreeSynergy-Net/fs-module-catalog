@@ -75,3 +75,4 @@
 - [ ] 21.12. TUF object not built · TUF needs several named proof files (timestamp, snapshot, targets, root chain); the contract's proof is one blob; TUF never vouches, so a configured root fails closed; contract delta needed
 - [ ] 21.12. Version bump and changelog for the offer package reference · not done in the branch; part of the bundle release
 - [ ] 21.12. Vouch carries no key fingerprint · the screen cannot say which key signed a catalog
+- [ ] command params are NOT kind fields; only types.bin-declared fields count: the declared form lists the fields a package declares in its own types.bin, never the parameters of its commands (22.12.2026)

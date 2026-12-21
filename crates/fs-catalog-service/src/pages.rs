@@ -1,5 +1,5 @@
 //! The records the module draws: the sources and the entries as `rows`, the entries also as `tiles`, one entry as
-//! `single-record`, the offers as `offer` (`offers.rs`).
+//! `single-record`, the offers as `offer` (`offers.rs`), what they declare as `declared` (`declared.rs`).
 //!
 //! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the module as `RecordView`).
 //! Which list `rows` shows is its scope: `source`, `schedule`, or `entry` (also the empty scope).
@@ -15,6 +15,7 @@ use fs_module_catalog::{AddressKey, SourceRepository};
 use fs_types::{BasicValue, Flag};
 
 use crate::core::Shelf;
+use crate::declared::{DECLARED_FORM, DeclaredTree};
 use crate::description::EntryDescription;
 use crate::handlers::{offered_on, offered_on_list};
 use crate::ids::{SCHEDULE_RECORD, entry_record, source_of_record, source_record};
@@ -138,7 +139,7 @@ fn unknown_scope(said: &str) -> Refusal {
 }
 
 /// One page; the cursor is the number of records before it.
-fn cut(all: Vec<RecordView>, query: &PageQuery) -> Result<Page, Refusal> {
+pub(crate) fn cut(all: Vec<RecordView>, query: &PageQuery) -> Result<Page, Refusal> {
     let from: usize = if query.cursor.is_empty() {
         0
     } else {
@@ -225,8 +226,9 @@ impl Drawn for One {
 
 /// The forms of the module: the ONE place of registration.
 pub(crate) fn forms() -> FormTable<Box<dyn Drawn>> {
-    let all: [(&str, Box<dyn Drawn>); 4] = [
+    let all: [(&str, Box<dyn Drawn>); 5] = [
         (OFFER_FORM, Box::new(OfferTree)),
+        (DECLARED_FORM, Box::new(DeclaredTree)),
         (ROWS, Box::new(Rows)),
         (TILES, Box::new(Tiles)),
         ("single-record@1.2.0", Box::new(One)),

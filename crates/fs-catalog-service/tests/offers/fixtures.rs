@@ -14,7 +14,9 @@ use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, ReadFailure, Reading, Records, Why, door};
 use fs_interfaces::module::Value;
 use fs_interfaces::object::{Command, Dispatch};
-use fs_kernel_catalogs::software::{OFFER_KIND, OfferRef, OfferRefusal, Offers, PackageName};
+use fs_kernel_catalogs::software::{
+    Declared, OFFER_KIND, Offer, OfferRef, OfferRefusal, Offers, PackageName,
+};
 use fs_kernel_catalogs::{
     Claims, Exchange, Fetched, Source, SourceId, SourceTrust, TrustRefusal, Vouched,
 };
@@ -90,6 +92,8 @@ pub(crate) struct Fake {
     pub(crate) ends: Mutex<BTreeMap<String, u64>>,
     /// The clock of the module, in seconds.
     pub(crate) now: Mutex<u64>,
+    /// What a package of a source declares: `(source, package)` to the declaration its offer gets.
+    pub(crate) declares: Mutex<BTreeMap<(String, String), Declared>>,
     /// Why every read fails, while set.
     pub(crate) down: Mutex<Option<Why>>,
 }
@@ -106,6 +110,16 @@ impl Reading for Fake {
         let files = self.files.lock().unwrap();
         let (serial, text) = files.get(&source.id.0).ok_or("no file")?;
         let mut accepted = accepted(*serial, text);
+        let declares = self.declares.lock().unwrap();
+        for entry in &mut accepted.entries {
+            let offer = entry.as_any().downcast_ref::<Offer>().cloned();
+            let Some(mut offer) = offer else { continue };
+            let key = (source.id.0.clone(), offer.name.as_str().to_owned());
+            if let Some(declared) = declares.get(&key) {
+                offer.declared = declared.clone();
+                *entry = Box::new(offer);
+            }
+        }
         accepted.expires = Expiry::of(Claims {
             serial: *serial,
             expires: self.ends.lock().unwrap().get(&source.id.0).copied(),

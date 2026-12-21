@@ -11,9 +11,11 @@
 #![deny(missing_docs)]
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
+mod answering;
 mod auto_read;
 mod build;
 mod core;
+mod declared;
 mod description;
 mod handlers;
 mod held;

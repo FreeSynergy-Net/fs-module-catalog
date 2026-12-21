@@ -39,6 +39,8 @@ catalog.param.id = Short name
 catalog.param.url = Address
 catalog.param.enabled = Switched on
 catalog.package = Package
+catalog.basic = Basic type
+catalog.declared = What the package says it brings and uses. These are claims of the package, taken from its own types.bin through the signed catalog; no row means: not declared.
 # Read state of a source (field reading, its reason why, the notice of an empty page)
 catalog.reading = Read state
 catalog.reading.never-read = Never read
