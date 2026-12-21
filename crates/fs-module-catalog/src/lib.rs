@@ -43,6 +43,8 @@ pub use list::SourceList;
 pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};
 pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, Expiry, ReadRefusal};
 pub use screenshot::{Withheld, showable};
-pub use source::{REFERENCE_ID, REFERENCE_URL, SourceError, SourceRepository, reference_source};
+pub use source::{
+    SourceError, SourceRepository, default_sources, reference_id, reference_source, reference_url,
+};
 pub use trust_tuf::{TUF, Tuf};
 pub use trusts::{StandardTrust, standard_trust};

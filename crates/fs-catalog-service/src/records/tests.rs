@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fs_kernel_catalogs::{Seen, SourceId};
 use fs_kernel_signing::Digest;
-use fs_module_catalog::{AddressKey, HeldFloor, REFERENCE_ID, SerialMemory, SourceRepository};
+use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, reference_id, SourceRepository};
 use fs_objects::{By, OpenOptions, TursoStore};
 use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
@@ -39,7 +39,7 @@ async fn sources_and_floors_are_kept_and_a_floor_stays_when_its_source_goes() {
 
     let mut list = records.list().await.unwrap();
     list.add(url, id.clone()).unwrap();
-    list.set_enabled(&SourceId(REFERENCE_ID.to_owned()), false)
+    list.set_enabled(&reference_id(), false)
         .unwrap();
     for source in list.list() {
         records.keep(&by(), &source).await.unwrap();

@@ -9,6 +9,9 @@
 - [ ] the notice kinds are made with status 503 (`NamedKind::fixed`) on a page that answers 200: check that no host reads the notice kind's status as an error (16.12.2026)
 - [ ] the catalog service downcasts an entry to `Offer` to get its package reference: let the entry tell it itself (a default method `package()` on `Entry` in fs-kernel-catalogs, then use it here) (16.12.2026)
 - [ ] the entry page of a component is "not found" since components are left out of the lists: keep it reachable by id, or let the dependency view link to the offer; decide before a window shows dependencies (16.12.2026)
+- [ ] card: the rpm channel https://freesynergy-net.github.io/Repository/rpm/stable is not a catalog reader yet; once a delivery `rpm` exists, add its row to `data/sources.toml` and its kind to `KINDS` in `source.rs` (21.12.2026)
+- [ ] a default source that the data ships switched off and a person switched on is not remembered (the file keeps only the ids switched off); decide before such a row exists (21.12.2026)
+- [ ] first read after the answer: the installer must ask the question (`schedule.set` / `schedule.off`); the stock reads the first time one interval after a yes (decision 16.12.2026) and `source.refresh` reads now; a read at once after the yes is a design decision for c3 (21.12.2026)
 - [x] the fallback detail "no catalog is read yet" (no enabled source) is a bare English string: make it a text name like the other cases (16.12.2026) - done 16.12.2026 (`catalog.notice.no-source`)
 - [x] automatic read: the first one is one interval after the answer; decide whether a source never read is read at once when the person turns it on (16.12.2026) - decided 16.12.2026: it stays one interval after the answer
 - [ ] automatic read: a failed read is said on the source and in `next`, a list that still shows entries has no notice of its own; a window that wants one needs it in the page contract (16.12.2026)

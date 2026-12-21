@@ -1,12 +1,12 @@
 //! Tests of the file-backed source list.
 use fs_kernel_catalogs::SourceId;
 use fs_module_catalog::{
-    AddressError, AddressPolicy, FileSources, REFERENCE_ID, SourceError, SourceRepository,
+    AddressError, AddressPolicy, FileSources, SourceError, reference_id, SourceRepository,
     StoreError,
 };
 
 fn reference() -> SourceId {
-    SourceId(REFERENCE_ID.into())
+    reference_id()
 }
 
 #[test]

@@ -9,7 +9,7 @@ use fs_kernel_catalogs::{Seen, Source, SourceId};
 use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::{
-    AddressKey, AddressPolicy, REFERENCE_ID, SourceError, SourceList, SourceRepository,
+    AddressKey, AddressPolicy, SourceError, SourceList, SourceRepository, default_sources,
 };
 use fs_objects::{
     By, ChangeFilter, Envelope, Outcome, Query, Store, StoredObject, TursoStore, Write,
@@ -76,13 +76,14 @@ impl Records {
     /// `internal`.
     pub(crate) async fn list(&self) -> Result<SourceList, Refusal> {
         let mut list = SourceList::new(AddressPolicy::default());
+        let shipped = default_sources();
         let mut stored = self.of_type(SOURCE).await?;
         stored.sort_by(|a, b| a.envelope.name.cmp(&b.envelope.name));
         for object in stored {
             let text = |key: &str| object.content[key].as_str().unwrap_or_default().to_owned();
             let id = SourceId(text("name"));
             let enabled = object.content["fs:enabled"].as_bool() == Some(true);
-            if id.0 != REFERENCE_ID {
+            if !shipped.iter().any(|s| s.id == id) {
                 list.add(&text("url"), id.clone())
                     .map_err(|e| broken(format!("{e:?}")))?;
             }
