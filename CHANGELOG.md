@@ -11,6 +11,8 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - Changed (breaking): the public constants `REFERENCE_ID` and `REFERENCE_URL` are removed; use the functions `reference_id()` and `reference_url()` (new `default_sources()` lists all rows). Only the retired fs-packages and fs-store used the constants. The next tag is 0.11.0 (the version is not raised by this branch).
 - The reader of `sources.toml` refuses more than one reference row and an address the crate does not take (https only by default).
 - No behaviour change for a person: the same single source, the same state of a new store.
+- New read form `declared@1.0.0` (kind `SoftwareDeclared`, published): what a package CLAIMS to bring (its kinds with their fields and basic types) and to use of other modules, as a tree by `parent` out of the accepted catalogs (`src/declared.rs`); the scope is one package or empty for all. Which source answers is one rule now (`src/answering.rs`), shared with the offers. A package without a declaration, an unknown one, one of a source that is not accepted, and one with a value that cannot be said has NO row: a missing row means "not declared", never "no secrets". Additive; no version is raised by this branch.
+- Pins: `fs-kernel-catalogs` 0.7.12 (the declared part of an offer), `fs-types` 0.1.15 (`BasicType::Secret`).
 - AI help: Written with AI help, Claude Sonnet 5.5.
 
 ## 0.10.2

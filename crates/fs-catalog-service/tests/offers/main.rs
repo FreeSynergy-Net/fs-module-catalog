@@ -5,6 +5,7 @@
 #![cfg(unix)]
 
 mod auto_read;
+mod declared;
 mod fixtures;
 mod list_views;
 mod read_state;

@@ -11,19 +11,17 @@
 
 #![allow(clippy::similar_names)] // `self` and `shelf`
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
+use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{Node, Reply};
-use fs_kernel_catalogs::software::{
-    Offer, OfferField, OfferId, OfferRef, Offered, OrderKey, PackageName,
-};
+use fs_kernel_catalogs::software::{Offer, OfferField, OfferId, OfferRef, Offered, OrderKey};
 use fs_kernel_catalogs::{Source, SourceId};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::SourceRepository;
 
+use crate::answering::Answered;
 use crate::core::Shelf;
 use crate::held::Held;
 use crate::pages::Drawn;
@@ -43,19 +41,6 @@ pub(crate) struct Shelved {
     records: Vec<RecordView>,
     state: Digest,
     oversized: usize,
-}
-
-/// The offers of one source by package; a name the file holds twice names no one offer.
-fn by_package(held: &Held) -> Vec<(&PackageName, Option<&Offer>)> {
-    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-    for offer in held.offers() {
-        *count.entry(offer.name.as_str()).or_default() += 1;
-    }
-    let mut seen = BTreeSet::new();
-    held.offers()
-        .filter(|o| seen.insert(o.name.as_str()))
-        .map(|o| (&o.name, (count[o.name.as_str()] == 1).then_some(o)))
-        .collect()
 }
 
 /// The offer with "none" (`-`, as the form writes it) for the destination of a copy the file does not name (the
@@ -128,34 +113,21 @@ impl Shelved {
             state: Digest::of(b""),
             oversized: 0,
         };
-        let mut state = String::new();
-        let mut chosen = BTreeSet::new();
-        let (mut read, mut every_one_before) = (false, true);
-        for source in list.iter().filter(|s| s.enabled) {
-            let held = accepted.get(&source.id);
-            let Some((held, from)) = held.and_then(|h| Some((h, h.vouches_for(source, now)?)))
-            else {
-                every_one_before = false;
-                let _ = writeln!(state, "{}", source.id.0);
-                continue;
-            };
-            read = true;
-            let file = from.accepted();
-            let (id, digest) = (&source.id.0, file.digest.as_str());
-            let _ = writeln!(state, "{id} {} {digest}", file.serial);
-            for (package, offer) in by_package(held) {
-                let first = every_one_before && chosen.insert(package.as_str().to_owned());
-                let Some(offer) = offer else { continue };
-                let offered = Offered::new(named_copies(offer), order.clone(), from.clone());
-                let named = OfferRef::from_source(source.id.clone(), package.clone());
-                out.put(&offered, &named);
-                if first {
-                    out.put(&offered, &OfferRef::any_source(package.clone()));
-                }
+        let answered = Answered::of(list, accepted, now);
+        for answer in &answered.answers {
+            let offered = Offered::new(
+                named_copies(answer.offer),
+                order.clone(),
+                answer.from.clone(),
+            );
+            let named = OfferRef::from_source(answer.source.id.clone(), answer.package.clone());
+            out.put(&offered, &named);
+            if answer.first {
+                out.put(&offered, &OfferRef::any_source(answer.package.clone()));
             }
         }
-        out.state = Digest::of(state.as_bytes());
-        read.then_some(out)
+        out.state = Digest::of(answered.state.as_bytes());
+        answered.read.then_some(out)
     }
 
     /// What of this the door cannot give whole, for whoever just read a catalog.

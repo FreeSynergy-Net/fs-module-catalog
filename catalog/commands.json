@@ -198,6 +198,11 @@
       "kind": "SoftwareOffer",
       "object": "SoftwareOffer",
       "published": true
+    },
+    {
+      "kind": "SoftwareDeclared",
+      "object": "SoftwareDeclared",
+      "published": true
     }
   ],
   "module": "catalog",

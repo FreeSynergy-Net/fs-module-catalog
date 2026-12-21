@@ -39,6 +39,8 @@ catalog.param.id = Kurzname
 catalog.param.url = Adresse
 catalog.param.enabled = Eingeschaltet
 catalog.package = Paket
+catalog.basic = Grundtyp
+catalog.declared = Was das Paket nach eigener Angabe mitbringt und nutzt. Das sind Angaben des Pakets aus seiner eigenen types.bin im signierten Katalog; keine Zeile heisst: nicht angegeben.
 # Lesestand einer Quelle (Feld reading, sein Grund why, der Hinweis einer leeren Seite)
 catalog.reading = Lesestand
 catalog.reading.never-read = Noch nie gelesen

@@ -30,10 +30,10 @@ fs-kernel-rights = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-service-shell = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.7.0", registry = "freesynergy" }
 fs-person-service = { version = "0.7.0", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.7.0", registry = "freesynergy" }
+fs-interfaces = { version = "0.7.14", registry = "freesynergy" }
 fs-module = { version = "0.7.0", registry = "freesynergy" }
 fs-objects = { version = "0.2", registry = "freesynergy" }
-fs-types = { version = "0.1.3", registry = "freesynergy" }
+fs-types = { version = "0.1.15", registry = "freesynergy" }
 # The recurrence rule of JSCalendar (RFC 8984) for the automatic read, and its calendar steps.
 fs-jscalendar = { version = "0.1.0", registry = "freesynergy" }
 jiff = "0.2"
