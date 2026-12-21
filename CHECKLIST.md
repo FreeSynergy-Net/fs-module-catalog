@@ -21,3 +21,57 @@
 - [ ] `Schedule` and `ReadBy` are matched in several places: make them State objects (a `Choice` trait) at the next touch, §7a.2 (review B4) (16.12.2026)
 - [ ] test that a person who is not the owner is refused on `schedule.set` (this command switches the network on) (review B5) (16.12.2026)
 - [ ] (21.12.2026, settings track) The "read automatically every N" schedule is stored in this module's own store (`CatalogSchedule`), not as a setting. By CUT-settings (`.scratch/ideas/CUT-settings.md`) it is a settings value owned by the catalog (a non-kind owner key now, a kind owner from ST-5), read through fs-module-setting; `schedule.set` becomes a workflow over `value.set`. Keep the owner-only refusal (review B5).
+- [ ] 21.12. Accounts that already exist or offline first start · The empty state of the sources form says not read yet and offers a button to refresh; the refresh needs its own confirm in the installer description
+- [ ] 21.12. Automatic catalog read by person's choice · A person may choose to read automatically every interval; until decided nothing is read and the list says so; only a person sets the choice; the module's own timer reads, not the door
+- [ ] 21.12. Backslash in path handling · The set_path function treats a backslash as a separator, so "/a\b" equals "/a/b" on Linux; add a test or refuse backslashes
+- [ ] 21.12. Base programs and modules listed as their own offers · the seven double releases become separate offers with requires entries; the text bundle package gets the program's name
+- [ ] 21.12. Catalog 0.7.0 pin-only head · Pin-only head for the catalog 0.7.0 is pushed and not tagged; the remaining git pins are the signing and app-stream libraries until the registry serves them (started)
+- [ ] 21.12. Catalog 0.7.0 release sequence · Tags in order: signing-openpgp 0.2.0, catalog-appstream 0.2.0, then the catalog repin with an honest changelog line; state: started, tags not yet recorded (started)
+- [ ] 21.12. Catalog branch not yet landed · Code is reviewed YES and CI is green, but it does not land on main until the dev patch is replaced by a pin
+- [ ] 21.12. Catalog has no checklist · The catalog repo has no CHECKLIST.md, so its cards (N1, N2, vault) are not written down
+- [ ] 21.12. Catalog module for sources and the signed catalog flow · repo for sources, serials and the one "read signed catalog" flow (work package PK-4)
+- [ ] 21.12. Catalog offer reference field check · The installer's fill uses the reference field on the catalog entry, which the host resolves without change here
+- [ ] 21.12. Catalog service should log its refusals on stderr · kind, form and detail of each refusal are not printed, so a not-ready catalog has no visible cause
+- [ ] 21.12. Catalog signatures more than 24 hours ahead of the caller's time are refused · a caller with a wrong or zero clock now gets a refusal; tests adapted to read the real time (decision needed)
+- [ ] 21.12. Catalog signing cards · Count the NOTATION_NAME entry exactly once, move signing into the sign-files tool, make the vault support the purpose argument of sign, and add a gate that forbids gpg command lines outside sign-files
+- [ ] 21.12. Catalog still answers not-ready after "me" exists · the catalog reports "no catalog is read yet" until a catalog source is added and refreshed; the check-system line is yellow after the starter fix, but the catalog stays empty
+- [ ] 21.12. Confirm shows every contacted address · The first-start confirm lists each act with its own text object and names the address contacted; the read may be left out of the single gesture
+- [ ] 21.12. Conformance test uses a private trust object that vouches · the contract says only trust objects vouch, but the conformance object calls the vouch itself, and the tests of the appstream exchange do the same (decision needed)
+- [ ] 21.12. Desktop package-install dialog via PackageKit as an OS object · later card, the dialog names the package
+- [ ] 21.12. Failed automatic read keeps the list · A failed automatic read never empties the list; it shows the reason and the next try; no quick retries
+- [ ] 21.12. Failed first read never fails the first start · A failed or skipped read keeps the account and program opening; the empty list says why; no silent retry
+- [ ] 21.12. Forge list fixes the repository identity · a new forge needs a security change; idea to keep the list as data
+- [ ] 21.12. Generic FirstStep to send a module command · The first-start list gets one generic step that sends a declared module command with data-given values; the door still decides; a step naming an undisplayed command is never sent
+- [ ] 21.12. Git credential helpers can run on a 401 answer · helpers from the machine's git configuration can still run when a server answers 401 (decision needed)
+- [ ] 21.12. Git pin for the texts pack dev dependency · The texts pack dev dependency is a git pin that is not served by the registry; either served or the packed-texts test dropped before a strict no-git tag
+- [ ] 21.12. Git transport and HTTP library follow redirects to http · redirects on the same host are followed, including https to http; not configurable without changing foreign code (upstream issue or pull request, not our fork)
+- [ ] 21.12. Human-only mark for module commands not built · the contract has no way to mark a command human-only; the module commands and the digest hand-over are missing
+- [ ] 21.12. Installed bytes must equal the verified bytes; name and version are not part of the proof · the installer must install exactly the verified bytes; the proof does not bind name, version or source
+- [ ] 21.12. Installer step I-3b: read service and forms on the real contract; no service crate in either module; contract name unverified (KARTEN card 1)
+- [ ] 21.12. Interval as standard recurrence, smallest interval · The choice uses the calendar recurrence words of the standard (frequency and interval) rather than a new duration; a month is a calendar step; proposed smallest interval one hour (decision needed)
+- [ ] 21.12. Key expiry, signature expiry, subkey revocation and key flags not checked · the signature library does not check them, and any bound subkey of a trusted key counts
+- [ ] 21.12. Metainfo cards for catalog and setting · the catalog metainfo and the setting metainfo (versions 0.9.0 to 0.10.1) need correction
+- [ ] 21.12. Module catalog readable-by release · The module catalog needs a readable-by release before the group module can use the person route
+- [ ] 21.12. Obsolete remote branches not-set-up-yet-0.2.3 and not-set-up-yet-0.1.2 are not deleted · they were replaced by the -r1 and -r2 branches
+- [ ] 21.12. Offer page sends the package name as a typed reference · the catalog declares a reference field with target Package
+- [ ] 21.12. Offers become a provider later · When the provider base lands, the offers trait extends it; no caller change
+- [ ] 21.12. Permit for repeated read unresolved · Open: under which permit the repeated read runs, because the refresh command is human-only and refuses runs today (decision needed)
+- [ ] 21.12. Person service 0.7.0 needed · The catalog module still needs the person service at 0.7.0, which is not part of this order
+- [ ] 21.12. Public types changed; users outside three repos not searched · the remembered-state types and the freshness function are gone; other users were not searched
+- [ ] 21.12. Record says the module read on schedule · The stored record must say the module read by schedule, never that the person did it
+- [ ] 21.12. Reference source marked as never read · The seeded reference source must be marked never read explicitly; otherwise the first read is refused after the security fix; a card sentence is to be added
+- [ ] 21.12. Refusal constructor to be replaced by reasons · The catalog service calls the old refusal constructor at 32 sites with the same words; a card asks to move these to typed reasons
+- [ ] 21.12. Renamed repositories and DNS aliases count as first contact · a renamed repo or alias is another address and needs first-contact handling (decision needed)
+- [ ] 21.12. Repositories have no Windows CI job · every repo must run the Windows check; these two do not
+- [ ] 21.12. Rollback floor without a hash · an old record without hash protects nothing until the next accepted file; mixed hashed and hashless records keep the hashed floor only (decision needed)
+- [ ] 21.12. Screenshot rule: https only, hash, license and reasons required · open: rule stated, no implementation evidence
+- [ ] 21.12. Signature expiry required by source profile · whether a signature needs an expiry date is a profile decision; not built
+- [ ] 21.12. Software offer kind served by the catalog · Published kind with offer form; tree answered only from accepted entries; catalog re-reads its local clone at start
+- [ ] 21.12. source.refresh with a short name fails · filling the "Short name" field gives form-source-bad-arguments; the fix belongs in catalog or forms
+- [ ] 21.12. Three empty-state cases with separate texts · The module tells apart never read (read now button), read failed (why and try again), and read but really empty (no main button); the form never guesses from zero rows
+- [ ] 21.12. Translated::pick deprecation · A deprecated call at catalog description.rs:18 and in appstream tests offer.rs:130 turns CI red when warnings are denied
+- [ ] 21.12. Trust keys demanded the same for every source · the reader demands the same key set for every source; per-source demand belongs to the TUF step (decision needed)
+- [ ] 21.12. Trust objects and the signature verifier · objects openpgp-catalog and tuf behind the source trust contract; openpgp-detached as a thin wrapper of the signature library; without a TUF root the tuf object answers "no root"; security review required (work package PK-5)
+- [ ] 21.12. TUF object not built · TUF needs several named proof files (timestamp, snapshot, targets, root chain); the contract's proof is one blob; TUF never vouches, so a configured root fails closed; contract delta needed
+- [ ] 21.12. Version bump and changelog for the offer package reference · not done in the branch; part of the bundle release
+- [ ] 21.12. Vouch carries no key fingerprint · the screen cannot say which key signed a catalog
