@@ -76,3 +76,8 @@
 - [ ] 21.12. Version bump and changelog for the offer package reference · not done in the branch; part of the bundle release
 - [ ] 21.12. Vouch carries no key fingerprint · the screen cannot say which key signed a catalog
 - [ ] command params are NOT kind fields; only types.bin-declared fields count: the declared form lists the fields a package declares in its own types.bin, never the parameters of its commands (22.12.2026)
+- [ ] 21.12. Catalog entries for the capture module and program, and a block catalog entry for capture are missing
+- [ ] 21.12. Catalog forms use the field word "flag", which the starter does not know · the module showed module-down; the fix replaces four "flag" words with "bool" and adds a test on every field word (started)
+- [ ] 21.12. Catalog needs a requires field for programs with requirements · only fs-people is installable from the window today; add requires_offers and the display
+- [ ] 21.12. Move to 0.7.0 of the signing and catalog kernels · same breaking changes as the package command library
+- [ ] 21.12. Read command `vault-facts` · input: a package name (ProviderName); output: `runs_with` (entry kinds the package modules declare, from the `<custom>` key `vault.runs_with`) and `secret_fields` (form fields declared with the basic word `secret`), both typed objects; answers only from entries the catalog reader already accepted, an unknown or not accepted package answers "not found" (the vault then refuses the introduction); read link only, no write; needed by fs-module-vault
