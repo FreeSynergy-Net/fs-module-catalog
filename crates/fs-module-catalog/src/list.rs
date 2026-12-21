@@ -4,7 +4,7 @@
 use fs_kernel_catalogs::{Source, SourceId};
 
 use crate::address::{AddressPolicy, identity_of};
-use crate::source::{SourceError, SourceRepository, reference_source};
+use crate::source::{SourceError, SourceRepository, default_sources};
 
 /// The sources with their rules: reference first and never removed, one id and one address each.
 #[derive(Debug, Clone)]
@@ -14,11 +14,11 @@ pub struct SourceList {
 }
 
 impl SourceList {
-    /// Only the reference source, with the address setting `policy`.
+    /// The default sources (data, reference first), with the address setting `policy`.
     #[must_use]
     pub fn new(policy: AddressPolicy) -> Self {
         Self {
-            sources: vec![reference_source()],
+            sources: default_sources(),
             policy,
         }
     }

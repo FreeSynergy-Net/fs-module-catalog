@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::address::AddressPolicy;
 use crate::atomic::{self, StoreError};
 use crate::list::SourceList;
-use crate::source::{REFERENCE_ID, SourceError, SourceRepository};
+use crate::source::{SourceError, SourceRepository, default_sources};
 
 /// The source list kept in a small TOML file.
 #[derive(Debug)]
@@ -58,12 +58,16 @@ impl FileSources {
             path: path.to_owned(),
             sources: SourceList::new(policy),
         };
-        list.sources
-            .set_enabled(&SourceId(REFERENCE_ID.to_owned()), !off(REFERENCE_ID))
-            .map_err(|why| StoreError::Entry {
-                id: REFERENCE_ID.to_owned(),
-                why,
-            })?;
+        // A default source has the data's state until the file says it was switched off.
+        for shipped in default_sources() {
+            let on = shipped.enabled && !off(&shipped.id.0);
+            list.sources
+                .set_enabled(&shipped.id, on)
+                .map_err(|why| StoreError::Entry {
+                    id: shipped.id.0.clone(),
+                    why,
+                })?;
+        }
         for e in &doc.source {
             list.add(&e.url, SourceId(e.id.clone()))
                 .and_then(|()| list.set_enabled(&SourceId(e.id.clone()), !off(&e.id)))
@@ -81,6 +85,7 @@ impl FileSources {
     /// `StoreError::Io` when writing fails.
     pub fn save(&self) -> Result<(), StoreError> {
         let all = self.sources.list();
+        let shipped = default_sources();
         let doc = Document {
             disabled: all
                 .iter()
@@ -89,7 +94,7 @@ impl FileSources {
                 .collect(),
             source: all
                 .iter()
-                .filter(|s| !s.reference)
+                .filter(|s| !shipped.iter().any(|d| d.id == s.id))
                 .map(|s| Entry {
                     id: s.id.0.clone(),
                     url: s.url.clone(),

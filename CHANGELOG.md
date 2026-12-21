@@ -2,6 +2,16 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- Working version, only lightly tested, may change.
+- The default sources are data now: `crates/fs-module-catalog/data/sources.toml` (id, url, kind, enabled, reference), shipped inside the module and read like `listing.toml`. The first row is the reference source `freesynergy`; the compiled address constant is gone (the data is part of the binary, so there is no missing-file case). A row naming a kind other than `git`, a first row that is not the reference, or an unknown key refuses to load (a test holds the shipped file).
+- API: `REFERENCE_ID` and `REFERENCE_URL` are now the functions `reference_id()` and `reference_url()`; new `default_sources()`.
+- No behaviour change for a person: the same single source, the same state of a new store.
+- AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.10.2
 
 ### English
