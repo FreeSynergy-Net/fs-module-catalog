@@ -1,7 +1,7 @@
 //! The memory of serials under many spellings of one address, and what an older memory holds.
 use fs_kernel_catalogs::{Seen, TrustRefusal};
 use fs_kernel_signing::Digest;
-use fs_module_catalog::{FileSerials, MemoryError, REFERENCE_URL, SerialMemory};
+use fs_module_catalog::{FileSerials, MemoryError, SerialMemory, reference_url};
 
 fn digest(c: char) -> Digest {
     Digest::parse(&c.to_string().repeat(64)).unwrap()
@@ -18,7 +18,7 @@ fn seen(serial: u64, c: char) -> Seen {
 fn another_spelling_does_not_lose_the_floor() {
     let dir = tempfile::tempdir().unwrap();
     let memory = FileSerials::new(&dir.path().join("serials.toml"));
-    memory.remember(REFERENCE_URL, &seen(7, 'a')).unwrap();
+    memory.remember(&reference_url(), &seen(7, 'a')).unwrap();
     for url in [
         "https://github.com/FreeSynergy-Net/Catalog.git",
         "https://GitHub.com/freesynergy-net/catalog/",
@@ -55,11 +55,11 @@ fn a_serial_without_a_hash_is_a_note_and_never_a_floor() {
     )
     .unwrap();
     let memory = FileSerials::new(&path);
-    let old = memory.remembered(REFERENCE_URL).unwrap();
+    let old = memory.remembered(&reference_url()).unwrap();
     assert_eq!((old.seen, old.unhashed), (None, Some(9)));
     // First contact: an older serial is taken, and the old records of this source are gone.
-    memory.remember(REFERENCE_URL, &seen(2, 'a')).unwrap();
-    let now = memory.remembered(REFERENCE_URL).unwrap();
+    memory.remember(&reference_url(), &seen(2, 'a')).unwrap();
+    let now = memory.remembered(&reference_url()).unwrap();
     assert_eq!((now.seen, now.unhashed), (Some(seen(2, 'a')), None));
     // Another source keeps its record; it is written back as it was.
     let other = memory.remembered("ssh://git@example.org/org/repo").unwrap();

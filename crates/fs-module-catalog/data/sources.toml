@@ -1,0 +1,10 @@
+# The default sources of the catalog, shipped as data. The first row is the reference source: it can be switched
+# off but never removed. `kind` names the delivery that reads the source: `git` (a shallow clone of the https
+# address, then the one catalog file) is the only one today. `enabled` is the state of a new store.
+# The rpm channel (https://freesynergy-net.github.io/Repository/rpm/stable) is not listed: no reader reads it yet.
+[[source]]
+id = "freesynergy"
+url = "https://github.com/FreeSynergy-Net/Catalog"
+kind = "git"
+enabled = true
+reference = true
