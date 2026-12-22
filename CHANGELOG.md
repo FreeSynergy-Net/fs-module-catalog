@@ -11,6 +11,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 - The default repositories file is `crates/fs-module-catalog/data/default-repositories.toml` (was `sources.toml`; rows `[[repository]]` with id, url, kind, `key`, enabled, reference). `key` names the trust object that must vouch (`openpgp-catalog`, `tuf`); a row without a known key, with a non-https address or a kind no delivery reads is refused. The file is compiled into the module (not user-writable); a file that does not read gives NO default repository and the page says so (text `catalog.repository.no-default`, en and de); there is no built-in address.
 - A catalog read from a default repository is kept only when the pinned trust object vouched for it (the signature check itself is unchanged).
 - Changed (behaviour): none for a person who already has the reference repository. `source.refresh` without `id` still reads every enabled source; a failing one is shown on its own record and does not hide the others. The command name `source.refresh` and the form `declared@1.0.0` of 0.11.0 are kept.
+- Pins (`reading.rs`) are tested: vouched by the pinned object kept; vouched only by the other one, or not vouched, dropped. A row key that is empty, unknown or a third name refuses the whole file.
 - Not fixed here: the dialog that asks for the optional `id` ("Kurzname") is drawn by the forms host (fs-kernel-forms); the pin is the trust object name, not the signer fingerprint (cards in CHECKLIST.md).
 - AI help: Written with AI help, Claude Sonnet 5.5.
 

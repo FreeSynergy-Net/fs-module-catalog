@@ -78,4 +78,4 @@
 - [ ] command params are NOT kind fields; only types.bin-declared fields count: the declared form lists the fields a package declares in its own types.bin, never the parameters of its commands (22.12.2026)
 - [ ] a default repository pins the NAME of the trust object that must vouch (`key = "openpgp-catalog"`), not the fingerprint of the signing key: `Vouched` does not carry the signer, `TrustedKeys` has no accessor for fingerprints; ask fs-signing-openpgp / fs-kernel-catalogs for the signer fingerprint, then pin that (22.12.2026)
 - [ ] fs-kernel-forms (C6): a dialog whose parameters are all optional (`source.refresh`, param `id` required:false) is still asked as a form; `context` hides a field only when the page scope chose a value. Skip the dialog (or ask only the confirm) when no parameter is required and none is bound (22.12.2026)
-- [ ] test the pinned-key refusal in `reading.rs` (a file vouched by another trust object is not kept): needs a fake trust key in the SignedReading tests (22.12.2026)
+- [x] test the pinned-key refusal in `reading.rs` (pinned, other trust object, not vouched; `pin_tests`) (22.12.2026)

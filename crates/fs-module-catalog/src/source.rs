@@ -14,7 +14,8 @@ use crate::address::AddressError;
 const DEFAULT: &str = include_str!("../data/default-repositories.toml");
 /// The deliveries that exist; a row naming another kind is refused.
 const KINDS: [&str; 1] = ["git"];
-/// The trust objects a row may pin.
+/// The closed set of trust objects a row may pin: the two this module ships. Any other word, an empty one included,
+/// refuses the whole file (no default repository, and the page says so).
 const KEYS: [&str; 2] = [OPENPGP_CATALOG, TUF];
 
 /// One row of the data.
@@ -183,6 +184,16 @@ mod tests {
         assert!(read(&keyless).is_err(), "no key");
         let unknown = row("reference=true").replace("openpgp-catalog", "nobody");
         assert!(read(&unknown).is_err(), "a key no trust object has");
+        let empty = row("reference=true").replace("openpgp-catalog", "");
+        assert!(read(&empty).is_err(), "an empty key");
+        let third = row("reference=true").replace("openpgp-catalog", "tuf2");
+        assert!(read(&third).is_err(), "a third trust object name");
+        assert!(read(&row("reference=true").replace("openpgp-catalog", "tuf")).is_ok());
+        let why = read(&unknown).unwrap_err();
+        assert!(
+            why.contains("no verifying key"),
+            "the reason is said: {why}"
+        );
     }
 
     #[test]

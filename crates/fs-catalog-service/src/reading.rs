@@ -134,15 +134,19 @@ impl SignedReading {
             .demanding(&trust.demand)
             .read(source, &key, now)
             .map_err(ReadFailure::from)?;
-        // A default repository pins the trust object that must vouch for it; an accepted file that no such object
-        // vouched for is not kept.
-        match pinned_key(source) {
-            Some(pin) if !accepted.vouched.iter().any(|v| v.by_key() == pin) => Err(ReadFailure {
-                why: Why::NotTrusted,
-                detail: format!("not vouched by the pinned key `{pin}`"),
-            }),
-            _ => Ok(accepted),
-        }
+        held_by_pin(source, accepted)
+    }
+}
+
+/// A default repository pins the trust object that must vouch for it; an accepted file that no such object vouched
+/// for is not kept. Any other source passes.
+fn held_by_pin(source: &Source, accepted: Accepted) -> Result<Accepted, ReadFailure> {
+    match pinned_key(source) {
+        Some(pin) if !accepted.vouched.iter().any(|v| v.by_key() == pin) => Err(ReadFailure {
+            why: Why::NotTrusted,
+            detail: format!("not vouched by the pinned key `{pin}`"),
+        }),
+        _ => Ok(accepted),
     }
 }
 
@@ -158,5 +162,64 @@ impl Reading for SignedReading {
     fn kept(&self, source: &Source, floor: HeldFloor) -> Result<Accepted, String> {
         self.over(source, floor, |git| Box::new(git.kept()))
             .map_err(|f| f.detail)
+    }
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use fs_kernel_catalogs::{Fetched, SourceTrust, TrustRefusal, Vouched};
+    use fs_kernel_registry::Keyed;
+    use fs_kernel_signing::Digest;
+    use fs_module_catalog::{Accepted, Expiry, OPENPGP_CATALOG, TUF, reference_source};
+
+    use super::held_by_pin;
+
+    struct Trust(&'static str);
+
+    impl Keyed for Trust {
+        fn key(&self) -> &'static str {
+            self.0
+        }
+    }
+
+    impl SourceTrust for Trust {
+        fn check(&self, _: &Fetched<'_>) -> Result<Vouched, TrustRefusal> {
+            Err(TrustRefusal::Unsigned)
+        }
+    }
+
+    fn accepted_by(keys: &[&'static str]) -> Accepted {
+        Accepted {
+            entries: Vec::new(),
+            skipped: Vec::new(),
+            vouched: keys
+                .iter()
+                .map(|k| Vouched::by(&Trust(k), 1, Digest::of(b"x")))
+                .collect(),
+            unhashed: None,
+            expires: Expiry::default(),
+        }
+    }
+
+    #[test]
+    fn a_default_repository_is_kept_only_when_its_pinned_trust_object_vouched() {
+        let reference = reference_source();
+        assert!(held_by_pin(&reference, accepted_by(&[OPENPGP_CATALOG])).is_ok());
+        assert!(held_by_pin(&reference, accepted_by(&[TUF, OPENPGP_CATALOG])).is_ok());
+        assert!(
+            held_by_pin(&reference, accepted_by(&[TUF])).is_err(),
+            "vouched by the other trust object only"
+        );
+        assert!(
+            held_by_pin(&reference, accepted_by(&[])).is_err(),
+            "not vouched"
+        );
+    }
+
+    #[test]
+    fn a_source_the_person_added_is_not_pinned() {
+        let mut own = reference_source();
+        own.url = "https://example.org/Catalog".to_owned();
+        assert!(held_by_pin(&own, accepted_by(&[TUF])).is_ok());
     }
 }
