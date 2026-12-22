@@ -5,12 +5,12 @@
 use fs_interfaces::module::{Notice, Refusal};
 use fs_kernel_catalogs::Source;
 use fs_kernel_catalogs::software::REFUSED_NOT_READ;
-use fs_module_catalog::{AddressKey, SourceRepository};
+use fs_module_catalog::{AddressKey, SourceRepository, default_fault};
 use fs_objects::By;
 
 use crate::core::{ReadBy, Shelf};
 use crate::schedule::Schedule;
-use crate::source_state::{NO_SOURCE, SourceState, resolve};
+use crate::source_state::{NO_SOURCE, SourceState, no_default, resolve};
 
 /// Conflict: the state has to change (a read) before the question has an answer.
 const NOT_READ_YET: u16 = 409;
@@ -70,7 +70,9 @@ impl Shelf {
             }
         }
         let Some(speaks) = speaks else {
-            return Ok(None);
+            // Nothing is switched on: if that is because the shipped default repositories are not taken, say so.
+            let none = self.records.list().await?.list().is_empty();
+            return Ok((none && default_fault().is_some()).then(no_default));
         };
         let choice = self.records.schedule(&self.limits).await?;
         Ok(Some(match choice {

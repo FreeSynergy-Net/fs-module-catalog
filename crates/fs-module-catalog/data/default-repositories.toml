@@ -1,0 +1,13 @@
+# The default repositories of the catalog, shipped as data (read when the module starts; a file that does not read means
+# NO default repository and a visible notice, never a built-in address). The first row is the reference repository: it can
+# be switched off but never removed. `kind` names the delivery that reads it: `git` (a shallow clone of the https address,
+# then the one catalog file) is the only one today. `key` names the trust object that must vouch for what is read from it
+# (`openpgp-catalog`, `tuf`); a row without a key is refused. `enabled` is the state of a new store.
+# The rpm channel (https://freesynergy-net.github.io/Repository/rpm/stable) is not listed: no reader reads it yet.
+[[repository]]
+id = "freesynergy"
+url = "https://github.com/FreeSynergy-Net/Catalog"
+kind = "git"
+key = "openpgp-catalog"
+enabled = true
+reference = true

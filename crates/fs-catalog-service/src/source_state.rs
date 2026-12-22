@@ -54,6 +54,14 @@ impl Why {
 /// The name of the text that says no source is switched on.
 pub(crate) const NO_SOURCE: &str = "catalog.notice.no-source";
 
+/// The name of the text that says the shipped default repositories are not taken, so there is none.
+pub(crate) const NO_DEFAULT: &str = "catalog.repository.no-default";
+
+/// The notice of a page that is empty because the shipped default repositories are not taken.
+pub(crate) fn no_default() -> Notice {
+    notice("no-default", NO_DEFAULT)
+}
+
 /// The words of the field `reading`.
 pub(crate) const STATES: [&str; 4] = [NEVER_READ, READ_FAILED, READ, READ_EMPTY];
 

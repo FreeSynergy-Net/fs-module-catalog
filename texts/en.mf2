@@ -54,6 +54,7 @@ catalog.why.unreadable = The catalog of the source cannot be read.
 catalog.why.not-loaded = The catalog read before is not loaded any more.
 catalog.why.other = Reading the source failed.
 catalog.notice.no-source = No source is switched on.
+catalog.repository.no-default = No default repository is available: the shipped list of repositories cannot be read. Add a repository yourself.
 catalog.notice.never-read = No source has been read yet.
 catalog.notice.read-empty = The sources were read and offer nothing.
 # The choice of the automatic read

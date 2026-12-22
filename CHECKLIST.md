@@ -9,7 +9,7 @@
 - [ ] the notice kinds are made with status 503 (`NamedKind::fixed`) on a page that answers 200: check that no host reads the notice kind's status as an error (16.12.2026)
 - [ ] the catalog service downcasts an entry to `Offer` to get its package reference: let the entry tell it itself (a default method `package()` on `Entry` in fs-kernel-catalogs, then use it here) (16.12.2026)
 - [ ] the entry page of a component is "not found" since components are left out of the lists: keep it reachable by id, or let the dependency view link to the offer; decide before a window shows dependencies (16.12.2026)
-- [ ] card: the rpm channel https://freesynergy-net.github.io/Repository/rpm/stable is not a catalog reader yet; once a delivery `rpm` exists, add its row to `data/sources.toml` and its kind to `KINDS` in `source.rs` (21.12.2026)
+- [ ] card: the rpm channel https://freesynergy-net.github.io/Repository/rpm/stable is not a catalog reader yet; once a delivery `rpm` exists, add its row to `data/default-repositories.toml` and its kind to `KINDS` in `source.rs` (21.12.2026)
 - [ ] a default source that the data ships switched off and a person switched on is not remembered (the file keeps only the ids switched off); decide before such a row exists (21.12.2026)
 - [ ] first read after the answer: the installer must ask the question (`schedule.set` / `schedule.off`); the stock reads the first time one interval after a yes (decision 16.12.2026) and `source.refresh` reads now; a read at once after the yes is a design decision for c3 (21.12.2026)
 - [x] the fallback detail "no catalog is read yet" (no enabled source) is a bare English string: make it a text name like the other cases (16.12.2026) - done 16.12.2026 (`catalog.notice.no-source`)
@@ -76,3 +76,6 @@
 - [ ] 21.12. Version bump and changelog for the offer package reference · not done in the branch; part of the bundle release
 - [ ] 21.12. Vouch carries no key fingerprint · the screen cannot say which key signed a catalog
 - [ ] command params are NOT kind fields; only types.bin-declared fields count: the declared form lists the fields a package declares in its own types.bin, never the parameters of its commands (22.12.2026)
+- [ ] a default repository pins the NAME of the trust object that must vouch (`key = "openpgp-catalog"`), not the fingerprint of the signing key: `Vouched` does not carry the signer, `TrustedKeys` has no accessor for fingerprints; ask fs-signing-openpgp / fs-kernel-catalogs for the signer fingerprint, then pin that (22.12.2026)
+- [ ] fs-kernel-forms (C6): a dialog whose parameters are all optional (`source.refresh`, param `id` required:false) is still asked as a form; `context` hides a field only when the page scope chose a value. Skip the dialog (or ask only the confirm) when no parameter is required and none is bound (22.12.2026)
+- [ ] test the pinned-key refusal in `reading.rs` (a file vouched by another trust object is not kept): needs a fake trust key in the SignedReading tests (22.12.2026)

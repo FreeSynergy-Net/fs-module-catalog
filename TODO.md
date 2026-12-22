@@ -1,6 +1,6 @@
 # TODO fs-module-catalog
 
-- [ ] PK-6 rest: one-time import of the old `sources.toml`/`serials.toml` into the records (floors included; old reference address rewritten and said, INST-REFURL)
+- [ ] PK-6 rest: one-time import of the old `sources.toml`/`serials.toml` (the user file, not the shipped data) into the records (floors included; old reference address rewritten and said, INST-REFURL)
 - [ ] PK-6 rest: run the conformance kit `fs_module::run_conformance` over the service (needs a fixture)
 - [ ] PK-6 rest: accepted entries are kept in memory only; after a restart `rows` of entries is empty until `source.refresh`
 - [ ] PK-6 rest: `commands.json` is written by hand; make `commands.toml` + `fs-blueprint commands`, add `catalog/`, texts (`catalog.*` keys) and the source list in `forms.json`

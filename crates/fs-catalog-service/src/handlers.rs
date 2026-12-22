@@ -111,6 +111,10 @@ pub(crate) trait SourceCommand: Handler<Unit> {
     fn offered_on_list(&self) -> bool {
         false
     }
+    /// Offered on the page of the offers, which has no record: the one way to read them when it is empty.
+    fn offered_on_entries(&self) -> bool {
+        false
+    }
     /// Offered on this source.
     fn offered_on(&self, _: &Source) -> bool {
         false
@@ -247,6 +251,11 @@ fn keys(offered: impl Fn(&dyn SourceCommand) -> bool) -> Vec<String> {
 /// The commands offered on the list of sources.
 pub(crate) fn offered_on_list() -> Vec<String> {
     keys(|c| c.offered_on_list())
+}
+
+/// The commands offered on the page of the offers (no record).
+pub(crate) fn offered_on_entries() -> Vec<String> {
+    keys(|c| c.offered_on_entries())
 }
 
 /// The commands offered on one source.

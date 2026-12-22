@@ -17,7 +17,7 @@ use fs_types::{BasicValue, Flag};
 use crate::core::Shelf;
 use crate::declared::{DECLARED_FORM, DeclaredTree};
 use crate::description::EntryDescription;
-use crate::handlers::{offered_on, offered_on_list};
+use crate::handlers::{offered_on, offered_on_entries, offered_on_list};
 use crate::ids::{SCHEDULE_RECORD, entry_record, source_of_record, source_record};
 use crate::offers::OfferTree;
 use crate::schedule_view::schedule_view;
@@ -128,6 +128,8 @@ async fn entries(shelf: &Shelf) -> Vec<RecordView> {
 /// A page of the entries, and why it is empty when it is: what `rows` and `tiles` share.
 async fn entry_page(shelf: &Shelf, query: &PageQuery) -> Result<Page, Refusal> {
     let mut page = cut(entries(shelf).await, query)?;
+    // The page of offers has no record: the read is offered on the page itself, so an empty page still has its button.
+    page.may = offered_on_entries();
     if page.total == Some(0) {
         page.notice = shelf.empty_notice().await?;
     }

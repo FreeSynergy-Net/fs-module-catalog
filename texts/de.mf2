@@ -54,6 +54,7 @@ catalog.why.unreadable = Der Katalog der Quelle ist nicht lesbar.
 catalog.why.not-loaded = Der zuvor gelesene Katalog ist nicht mehr geladen.
 catalog.why.other = Das Lesen der Quelle ist fehlgeschlagen.
 catalog.notice.no-source = Keine Quelle ist eingeschaltet.
+catalog.repository.no-default = Es ist kein Standard-Repository verfügbar: die mitgelieferte Liste der Repositories lässt sich nicht lesen. Füge selbst ein Repository hinzu.
 catalog.notice.never-read = Noch wurde keine Quelle gelesen.
 catalog.notice.read-empty = Die Quellen sind gelesen und bieten nichts an.
 # The choice of the automatic read

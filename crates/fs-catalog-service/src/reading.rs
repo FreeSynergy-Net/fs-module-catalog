@@ -10,7 +10,7 @@ use fs_kernel_catalogs::{Exchange, Source};
 use fs_kernel_registry::{Keyed, Registry};
 use fs_module_catalog::{
     Accepted, CatalogReader, Delivery, GitDelivery, HeldFloor, ReadRefusal, TrustedKeys,
-    standard_trust,
+    pinned_key, standard_trust,
 };
 
 use crate::source_state::Why;
@@ -130,10 +130,19 @@ impl SignedReading {
             .duration_since(UNIX_EPOCH)
             .map_err(|e| ReadFailure::other(e.to_string()))?
             .as_secs();
-        CatalogReader::new(trust.objects, formats, delivery, Box::new(floor))
+        let accepted = CatalogReader::new(trust.objects, formats, delivery, Box::new(floor))
             .demanding(&trust.demand)
             .read(source, &key, now)
-            .map_err(ReadFailure::from)
+            .map_err(ReadFailure::from)?;
+        // A default repository pins the trust object that must vouch for it; an accepted file that no such object
+        // vouched for is not kept.
+        match pinned_key(source) {
+            Some(pin) if !accepted.vouched.iter().any(|v| v.by_key() == pin) => Err(ReadFailure {
+                why: Why::NotTrusted,
+                detail: format!("not vouched by the pinned key `{pin}`"),
+            }),
+            _ => Ok(accepted),
+        }
     }
 }
 

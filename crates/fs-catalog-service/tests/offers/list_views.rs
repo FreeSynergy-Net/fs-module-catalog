@@ -34,6 +34,8 @@ fn the_tiles_are_the_listed_entries_with_the_notice_of_the_rows() {
         let rows = page(own.as_ref(), "rows@1.0.0", "").await;
         assert!(empty.records.is_empty() && empty.notice.is_some());
         assert_eq!(empty.notice, rows.notice);
+        // The empty page of offers has no record: the read is offered on the page, so its button is drawn.
+        assert_eq!(empty.may, ["source.refresh"]);
 
         fake.serves(REFERENCE, 5, &["app", "app-simple"]);
         read_all(own.as_ref()).await.unwrap();

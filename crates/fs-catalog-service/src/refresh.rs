@@ -149,6 +149,9 @@ impl SourceCommand for Refresh {
     fn offered_on_list(&self) -> bool {
         true
     }
+    fn offered_on_entries(&self) -> bool {
+        true
+    }
     fn offered_on(&self, source: &Source) -> bool {
         source.enabled
     }

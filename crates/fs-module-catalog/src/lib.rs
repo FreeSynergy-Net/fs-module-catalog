@@ -44,7 +44,8 @@ pub use memory::{FileSerials, MemoryError, Remembered, SerialMemory};
 pub use reader::{Accepted, CatalogReader, DEFAULT_MAX_BYTES, Expiry, ReadRefusal};
 pub use screenshot::{Withheld, showable};
 pub use source::{
-    SourceError, SourceRepository, default_sources, reference_id, reference_source, reference_url,
+    DefaultRepository, SourceError, SourceRepository, default_fault, default_repositories,
+    default_sources, pinned_key, reference_id, reference_source, reference_url,
 };
 pub use trust_tuf::{TUF, Tuf};
 pub use trusts::{StandardTrust, standard_trust};
