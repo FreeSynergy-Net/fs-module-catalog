@@ -16,4 +16,4 @@ fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.8.6", registry = "freesynergy", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
-fs-signing-openpgp = { version = "0.2.0", registry = "freesynergy" }
+fs-signing-openpgp = { version = "0.3.0", registry = "freesynergy" }
