@@ -9,6 +9,7 @@ mod declared;
 mod fixtures;
 mod list_views;
 mod read_state;
+mod source_fields;
 mod stored_choice;
 
 use fixtures::*;

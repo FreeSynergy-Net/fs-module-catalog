@@ -2,6 +2,13 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## Unreleased
+
+### English
+
+- Tests only: every entry row (`rows`, `tiles`) names its `source`; a person-added source is never a reference source (only `data/default-repositories.toml` makes one: `source.add` always sets `reference` off, a stored record has no such key); a second `source.add` of the shipped id is refused.
+- Additive; no version is raised by this branch. AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.11.1
 
 ### English
