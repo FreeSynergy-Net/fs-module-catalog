@@ -6,13 +6,13 @@
 
 #![allow(clippy::similar_names)] // `self` and `shelf`
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
-use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{OFFER_FORM, Offer};
 use fs_kernel_catalogs::{Entry, Source, SourceId};
+use fs_kernel_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::object::Reply;
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
+use fs_kernel_types::{BasicValue, Flag};
 use fs_module_catalog::{AddressKey, SourceRepository};
-use fs_types::{BasicValue, Flag};
 
 use crate::core::Shelf;
 use crate::declared::{DECLARED_FORM, DeclaredTree};

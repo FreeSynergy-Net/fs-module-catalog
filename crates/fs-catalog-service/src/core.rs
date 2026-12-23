@@ -9,20 +9,20 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use fs_interfaces::module::{
+use fs_kernel_catalogs::SourceId;
+use fs_kernel_interfaces::module::{
     Applied, Blob, ChangeFeed, ChangePage, ChangesQuery, ClearedRevert, Context, Declaration,
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
-use fs_interfaces::object::{ConditionMaker, Handlers, Registry};
-use fs_kernel_catalogs::SourceId;
+use fs_kernel_interfaces::object::{ConditionMaker, Handlers, Registry};
+use fs_kernel_module::{CommandKind, declaration, read_commands};
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
-use fs_module::{CommandKind, declaration, read_commands};
+use fs_kernel_types::{BasicValue as _, CheckedName, KindName, PersonRef, Utc};
 use fs_objects::By;
 use fs_rpc::Underway;
 use fs_rpc::handled::Parts;
-use fs_types::{BasicValue as _, CheckedName, KindName, PersonRef, Utc};
 use tokio::sync::{Mutex, RwLock};
 
 use crate::auto_read::AutoRead;

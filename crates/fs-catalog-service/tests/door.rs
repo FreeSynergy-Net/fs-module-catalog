@@ -3,15 +3,15 @@
 //! Pattern: black-box test over the one `build`.
 #![cfg(unix)]
 
-use fs_types::contract_name::{CheckedName, CommandKey, KindName};
+use fs_kernel_types::contract_name::{CheckedName, CommandKey, KindName};
 use std::rc::Rc;
 
 use fs_catalog_service::build;
-use fs_interfaces::module::{PageQuery, StepRef, Value};
-use fs_interfaces::object::Keyed;
-use fs_interfaces::object::{Command, ConditionSpec, Dispatch};
+use fs_kernel_interfaces::module::{PageQuery, StepRef, Value};
+use fs_kernel_interfaces::object::Keyed;
+use fs_kernel_interfaces::object::{Command, ConditionSpec, Dispatch};
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_rpc::{ActorOfConnection, AllBots, Caller, OsUserIsPerson, Start, own_user_id};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 fn me() -> PersonRef {
     PersonRef {

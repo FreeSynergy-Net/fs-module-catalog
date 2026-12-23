@@ -3,22 +3,22 @@
 //! Pattern: Test double (Fake `Reading`) over the real records and the real door.
 #![cfg(unix)]
 
-use fs_types::contract_name::{CheckedName, CommandKey, KindName};
+use fs_kernel_types::contract_name::{CheckedName, CommandKey, KindName};
 use std::any::Any;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use fs_catalog_service::{CatalogCore, Reading, Records};
-use fs_interfaces::module::{PageQuery, Value};
-use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::{Entry, EntryId, Fetched, Source, SourceTrust, TrustRefusal, Vouched};
+use fs_kernel_interfaces::module::{PageQuery, Value};
+use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Digest;
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{Accepted, Expiry, HeldFloor, SerialMemory};
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Caller, Guarded, OsUserIsPerson, Start, own_user_id};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use tokio::sync::Notify;
 
 const URL: &str = "https://example.org/Catalog";
@@ -240,7 +240,7 @@ fn a_repeated_refresh_step_does_not_fetch_again() {
         fake.serves(7, "seven");
         let step = || {
             let mut again = refresh();
-            again.what.step = Some(fs_interfaces::module::StepRef::new("window-1", "1"));
+            again.what.step = Some(fs_kernel_interfaces::module::StepRef::new("window-1", "1"));
             again
         };
         link.send(step()).await.unwrap();

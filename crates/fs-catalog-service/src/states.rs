@@ -2,9 +2,9 @@
 //!
 //! Pattern: Facade over the records, the accepted catalogs and [`crate::source_state`].
 
-use fs_interfaces::module::{Notice, Refusal};
 use fs_kernel_catalogs::Source;
 use fs_kernel_catalogs::software::REFUSED_NOT_READ;
+use fs_kernel_interfaces::module::{Notice, Refusal};
 use fs_module_catalog::{AddressKey, SourceRepository, default_fault};
 use fs_objects::By;
 

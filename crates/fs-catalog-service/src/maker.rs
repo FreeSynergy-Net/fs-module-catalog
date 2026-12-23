@@ -6,7 +6,7 @@
 use std::io;
 use std::pin::Pin;
 
-use fs_interfaces::object::Keyed;
+use fs_kernel_interfaces::object::Keyed;
 use fs_rpc::{CatalogFile, Made, Maker, Start};
 
 /// The files of an installed module, with its packed words. The list is generated (`tests/packed_texts.rs`).

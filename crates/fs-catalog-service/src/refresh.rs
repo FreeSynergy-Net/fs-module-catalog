@@ -2,9 +2,9 @@
 //!
 //! Pattern: Template Method - fetch, then check again under the write lock, then keep; deviation: one flow, no variants.
 
-use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_kernel_catalogs::{Source, SourceId};
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository};
 
 use crate::core::Unit;

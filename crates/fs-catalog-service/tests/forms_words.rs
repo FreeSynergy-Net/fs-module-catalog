@@ -9,7 +9,7 @@ use fs_forms_bind::Basic;
 
 /// Every basic of the contract: the host reads a word as the basic whose `Basic::name()` it is (`fs-starter-host`,
 /// `declared::parse`, which cannot be a dependency here: it brings the whole window stack). `Unknown` is no word.
-const BASICS: [Basic; 12] = [
+const BASICS: [Basic; 16] = [
     Basic::Text,
     Basic::Email,
     Basic::Phone,
@@ -22,6 +22,10 @@ const BASICS: [Basic; 12] = [
     Basic::Keywords,
     Basic::Link,
     Basic::Image,
+    Basic::MultilineText,
+    Basic::Whole,
+    Basic::Duration,
+    Basic::Measure,
 ];
 
 /// A new basic of the contract stops the build here until `BASICS` names it.
@@ -39,6 +43,10 @@ const fn _basics_are_all_named(basic: Basic) {
         | Basic::Keywords
         | Basic::Link
         | Basic::Image
+        | Basic::MultilineText
+        | Basic::Whole
+        | Basic::Duration
+        | Basic::Measure
         | Basic::Unknown => {}
     }
 }
@@ -91,7 +99,7 @@ fn the_tiles_fill_the_shared_form() {
     let all = forms.as_array().expect("a list");
     let tiles = all.iter().find(|f| f["name"] == "tiles").expect("tiles");
     let key = format!("tiles@{}", tiles["version"].as_str().unwrap());
-    let contract = fs_interfaces::forms::find_key(&key).expect("a form of the contract");
+    let contract = fs_kernel_interfaces::forms::find_key(&key).expect("a form of the contract");
     let map = tiles["map"].as_object().unwrap();
     for channel in contract.required() {
         assert!(map.contains_key(&channel.name), "{}", channel.name);

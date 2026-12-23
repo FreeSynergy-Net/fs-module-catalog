@@ -4,8 +4,8 @@
 //! Pattern: State - one object per case; a page tells it what it shows and takes its word or its [`Notice`].
 //! SECURITY: this is what a person is told, never a rule of trust: the floor alone decides what is believed.
 
-use fs_interfaces::module::{NamedKind, Notice};
-use fs_types::ObjectName;
+use fs_kernel_interfaces::module::{NamedKind, Notice};
+use fs_kernel_types::ObjectName;
 
 const NEVER_READ: &str = "never-read";
 const READ_FAILED: &str = "read-failed";

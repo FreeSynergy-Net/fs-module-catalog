@@ -2,9 +2,9 @@
 //!
 //! Pattern: Test double (the Fake `Reading` with its clock) over the real module and door.
 
+use fs_kernel_types::BasicValue as _;
 use fs_objects::{By, Query, Store, StoredObject, TursoStore, Write};
 use fs_rpc::OsUserIsPerson;
-use fs_types::BasicValue as _;
 
 use crate::auto_read::{HOUR, hourly, later, opened, run_command, value};
 use crate::fixtures::*;

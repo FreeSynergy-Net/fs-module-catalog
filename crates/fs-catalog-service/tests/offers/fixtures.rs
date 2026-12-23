@@ -3,7 +3,7 @@
 //! Pattern: Test double (Fake `Reading`) and the one start of the module over a folder.
 #![allow(clippy::format_collect)] // the text of a fixture file
 
-use fs_types::contract_name::CommandKey;
+use fs_kernel_types::contract_name::CommandKey;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::rc::Rc;
@@ -12,21 +12,21 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fs_catalog_appstream::AppStreamCollection;
 use fs_catalog_service::{CatalogCore, ReadFailure, Reading, Records, Why, door};
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::software::{
     Declared, OFFER_KIND, Offer, OfferRef, OfferRefusal, Offers, PackageName,
 };
 use fs_kernel_catalogs::{
     Claims, Exchange, Fetched, Source, SourceId, SourceTrust, TrustRefusal, Vouched,
 };
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_registry::Keyed;
 use fs_kernel_rights::KindSet;
 use fs_kernel_signing::Digest;
+use fs_kernel_types::{BasicValue as _, CheckedName, KindName, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::{Caller, Made, OsUserIsPerson, ProviderName, Reader, Start, own_user_id};
-use fs_types::{BasicValue as _, CheckedName, KindName, PersonArt, PersonRef, Reference};
 
 pub(crate) const REFERENCE: &str = "freesynergy";
 pub(crate) const OTHER: &str = "other";

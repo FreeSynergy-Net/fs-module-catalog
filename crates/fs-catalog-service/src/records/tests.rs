@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use fs_kernel_catalogs::{Seen, SourceId};
 use fs_kernel_signing::Digest;
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{AddressKey, HeldFloor, SerialMemory, SourceRepository, reference_id};
 use fs_objects::{By, OpenOptions, TursoStore};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 use super::Records;
 

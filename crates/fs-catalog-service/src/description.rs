@@ -5,7 +5,7 @@
 
 use fs_kernel_catalogs::Entry;
 use fs_kernel_catalogs::software::Offer;
-use fs_types::{BasicValue, Language, LanguageChain};
+use fs_kernel_types::{BasicValue, Language, LanguageChain};
 
 /// The description of one entry, if its kind has one.
 pub(crate) struct EntryDescription(String);

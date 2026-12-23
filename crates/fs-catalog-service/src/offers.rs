@@ -14,12 +14,12 @@
 use std::collections::BTreeMap;
 use std::time::SystemTime;
 
-use fs_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
-use fs_interfaces::object::{Node, Reply};
 use fs_kernel_catalogs::software::{
     OFFER_KIND, Offer, OfferField, OfferId, OfferRef, Offered, OrderKey,
 };
 use fs_kernel_catalogs::{Source, SourceId};
+use fs_kernel_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::object::{Node, Reply};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::SourceRepository;
 

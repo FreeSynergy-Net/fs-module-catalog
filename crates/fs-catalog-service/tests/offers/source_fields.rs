@@ -2,10 +2,10 @@
 //!
 //! Pattern: Test double (the Fake `Reading` of the fixtures) over the real module and door.
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
-use fs_interfaces::object::{Command, Dispatch};
-use fs_types::contract_name::CommandKey;
-use fs_types::{CheckedName as _, KindName};
+use fs_kernel_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::object::{Command, Dispatch};
+use fs_kernel_types::contract_name::CommandKey;
+use fs_kernel_types::{CheckedName as _, KindName};
 
 use crate::fixtures::*;
 

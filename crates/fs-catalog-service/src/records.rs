@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::{Seen, Source, SourceId};
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_service_kit::refusal::{refusal_of, step_reused};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::{

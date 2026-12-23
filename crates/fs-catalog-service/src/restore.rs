@@ -6,8 +6,8 @@
 //! Nothing is fetched and no floor is written. A store nothing was ever written to gets the reference source marked
 //! `never-read`.
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::Source;
+use fs_kernel_interfaces::module::Refusal;
 use fs_module_catalog::{AddressKey, HeldFloor, SourceRepository};
 
 use crate::core::Shelf;

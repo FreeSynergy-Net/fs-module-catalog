@@ -2,7 +2,7 @@
 //!
 //! Pattern: Repository (a part of [`Records`]).
 
-use fs_interfaces::module::Refusal;
+use fs_kernel_interfaces::module::Refusal;
 use fs_objects::By;
 use serde_json::json;
 

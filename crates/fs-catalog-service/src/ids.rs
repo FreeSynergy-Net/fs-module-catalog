@@ -8,7 +8,7 @@
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferId};
 use fs_kernel_catalogs::{EntryId, SourceId};
 use fs_kernel_rights::RecordKinds;
-use fs_types::{CheckedName, KindName};
+use fs_kernel_types::{CheckedName, KindName};
 
 const SOURCE_PREFIX: &str = "source:";
 const ENTRY_PREFIX: &str = "entry:";

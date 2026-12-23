@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter (values of the module as `RecordView`).
 
-use fs_interfaces::module::{RecordView, Refusal, Value};
+use fs_kernel_interfaces::module::{RecordView, Refusal, Value};
 
 use crate::core::Shelf;
 use crate::ids::SCHEDULE_RECORD;

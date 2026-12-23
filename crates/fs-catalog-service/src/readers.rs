@@ -41,7 +41,7 @@ pub(crate) fn readers_of(text: &str) -> io::Result<ReaderList> {
 
 #[cfg(test)]
 mod tests {
-    use fs_types::{CheckedName as _, ProviderName};
+    use fs_kernel_types::{CheckedName as _, ProviderName};
 
     use super::*;
 

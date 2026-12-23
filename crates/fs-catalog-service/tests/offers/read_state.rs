@@ -7,14 +7,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_catalog_service::{CatalogCore, Records, Why, door};
-use fs_interfaces::module::{Page, PageQuery, Refusal};
-use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::software::{ByLink, OFFER_FORM, OFFER_KIND};
+use fs_kernel_interfaces::module::{Page, PageQuery, Refusal};
+use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_registry::Keyed as _;
+use fs_kernel_types::contract_name::CommandKey;
+use fs_kernel_types::{BasicValue as _, CheckedName, KindName};
 use fs_objects::{By, Envelope, OpenOptions, Query, Store, StoredObject, TursoStore, Write};
 use fs_rpc::{Caller, OsUserIsPerson, Start, own_user_id};
-use fs_types::contract_name::CommandKey;
-use fs_types::{BasicValue as _, CheckedName, KindName};
 
 use crate::fixtures::*;
 

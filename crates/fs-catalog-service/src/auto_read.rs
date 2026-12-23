@@ -47,7 +47,7 @@ impl AutoRead {
         true
     }
 
-    async fn due(&self) -> Result<Option<Schedule>, fs_interfaces::module::Refusal> {
+    async fn due(&self) -> Result<Option<Schedule>, fs_kernel_interfaces::module::Refusal> {
         let Some(now) = instant(self.shelf.reading.now()) else {
             return Ok(None);
         };

@@ -4,6 +4,10 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+### English
+
+- Changed (breaking, pre-V1 working version, only lightly tested, may change): moved to the 0.8 contract family: `fs-interfaces` is `fs-kernel-interfaces` 0.8.6, `fs-types` is `fs-kernel-types` 0.2.5, `fs-module` is `fs-kernel-module` 0.8.6, `fs-rpc` 0.14.4 with the kit crates at 0.14.4, `fs-objects` 0.5.1, `fs-person-service` 0.8.0, `fs-kernel-catalogs`/`registry`/`signing` 0.8.6, `fs-jscalendar` 0.2.1, `fs-components-*` 0.16.0, `fs-forms-bind` tag v0.21.0 (test: four new basic words listed). Rust paths follow the renames. Waits for the registry releases of `fs-signing-openpgp` and `fs-catalog-appstream` on the 0.8 family (their sources are on it, the published 0.2.0 and 0.3.1 still depend on 0.7). AI-assisted by Claude Sonnet 5.5.
+
 ## 0.11.2
 
 Working version, only lightly tested, may change. A fix: the packages module can read the list of offers again.

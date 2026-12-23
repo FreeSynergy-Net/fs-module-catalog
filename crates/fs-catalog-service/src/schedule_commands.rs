@@ -3,8 +3,8 @@
 //! Pattern: Command (handler), registered beside the source commands. SECURITY: both are `human_only` in
 //! `catalog/commands.json`, enforced by the door: a bot or a run can never switch network reads on.
 
-use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Keyed, Reply, Stamped};
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_kernel_service_kit::args::{pairs, take};
 
 use crate::core::Unit;

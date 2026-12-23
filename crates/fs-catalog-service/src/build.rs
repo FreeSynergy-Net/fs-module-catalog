@@ -5,10 +5,10 @@
 use std::io;
 use std::sync::Arc;
 
+use fs_kernel_types::PersonRef;
 use fs_objects::{OpenOptions, TursoStore};
 use fs_rpc::handled::Handled;
 use fs_rpc::{Guarded, NeighbourRead, NoPermits, Ports, Start};
-use fs_types::PersonRef;
 
 use crate::core::CatalogCore;
 use crate::ids::CatalogKinds;

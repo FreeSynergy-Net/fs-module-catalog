@@ -12,8 +12,8 @@ rust-version = "1.95"
 
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
 [workspace.dependencies]
-fs-kernel-catalogs = { version = "0.7.12", registry = "freesynergy" }
-fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.7.0", registry = "freesynergy", features = ["measure"] }
+fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.8.6", registry = "freesynergy", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
 fs-signing-openpgp = { version = "0.2.0", registry = "freesynergy" }

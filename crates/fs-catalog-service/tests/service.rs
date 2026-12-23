@@ -3,7 +3,7 @@
 //! Pattern: Test double (the reading is a Fake; the store is the real one in a folder of the test).
 
 use fs_catalog_service::type_registry;
-use fs_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, declaration, read_commands};
 
 const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 

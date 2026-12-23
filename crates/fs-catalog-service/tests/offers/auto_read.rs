@@ -7,17 +7,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fs_catalog_service::{AutoRead, CatalogCore, Records, Why, door};
-use fs_interfaces::module::{Page, PageQuery, Refusal, Value};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Page, PageQuery, Refusal, Value};
+use fs_kernel_interfaces::object::{
     Budget, Command, Dispatch, Frame, Permit, Permits, ProfileRef, Reply, SECONDS, STEPS,
 };
+use fs_kernel_types::contract_name::CommandKey;
+use fs_kernel_types::{CheckedName, KindName};
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_rpc::handled::Handled;
 use fs_rpc::{
     ActorOfConnection, AllBots, Caller, Guarded, OsUserIsPerson, Start, Stop, own_user_id,
 };
-use fs_types::contract_name::CommandKey;
-use fs_types::{CheckedName, KindName};
 
 use crate::fixtures::*;
 
@@ -149,7 +149,7 @@ fn a_run_of_the_person_cannot_switch_network_reads_on() {
         let caller = Caller::new(own_user_id().unwrap(), None);
         let person = door.ports().seat(&caller, None).unwrap();
         let profile = ProfileRef::named("test").unwrap();
-        let at = fs_types::Utc::from_millis(0);
+        let at = fs_kernel_types::Utc::from_millis(0);
         let frame = Frame::new("test", "schedule");
         let started = door.ports().start_run(&person, profile, frame, at).await;
         let seat = door.ports().seat(&caller, Some(started.unwrap()));

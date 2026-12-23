@@ -3,11 +3,11 @@
 //! Pattern: Specification built by a Factory Method in a Registry (`ConditionMaker`). It sees only the fields the door
 //! shows to this asker (`about.value.*`), so a search never finds by what is hidden.
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::{
     Answer, Answering, Bound, Condition, ConditionMaker, Dispatch, Keyed, Makers, Registry,
 };
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 /// The filter kind.
 const SEARCH: &str = "catalog.search";

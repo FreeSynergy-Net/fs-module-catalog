@@ -5,9 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::{Applied, Refusal};
-use fs_interfaces::object::{Handler, Handlers, Keyed, Reply, Stamped};
 use fs_kernel_catalogs::{Source, SourceId};
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_interfaces::object::{Handler, Handlers, Keyed, Reply, Stamped};
 use fs_kernel_service_kit::args::{ArgRules, pairs, take};
 use fs_kernel_service_kit::refusal::{Failure, refusal_of};
 use fs_module_catalog::SourceRepository;

@@ -25,17 +25,17 @@ fs-kernel-registry.workspace = true
 fs-kernel-signing.workspace = true
 fs-catalog-appstream = { version = "0.3.0", registry = "freesynergy" }
 # The module kit (crates of fs-kernel-rpc) and the contract.
-fs-rpc = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-rights = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-service-kit = { version = "0.7.0", registry = "freesynergy" }
-fs-person-service = { version = "0.7.0", registry = "freesynergy", default-features = false, features = ["client"] }
-fs-interfaces = { version = "0.7.14", registry = "freesynergy" }
-fs-module = { version = "0.7.0", registry = "freesynergy" }
-fs-objects = { version = "0.2", registry = "freesynergy" }
-fs-types = { version = "0.1.15", registry = "freesynergy" }
+fs-rpc = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.14.4", registry = "freesynergy" }
+fs-person-service = { version = "0.8.0", registry = "freesynergy", default-features = false, features = ["client"] }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-module = { version = "0.8.6", registry = "freesynergy" }
+fs-objects = { version = "0.5.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # The recurrence rule of JSCalendar (RFC 8984) for the automatic read, and its calendar steps.
-fs-jscalendar = { version = "0.1.0", registry = "freesynergy" }
+fs-jscalendar = { version = "0.2.1", registry = "freesynergy" }
 jiff = "0.2"
 serde_json = "1"
 toml = { version = "0.9", default-features = false, features = ["parse", "std"] }
@@ -47,13 +47,13 @@ required-features = ["maker"]
 
 [dev-dependencies]
 # The rows NS1-NS11 of a module that waits for its owner (tests/waits_for_owner.rs).
-fs-kernel-service-shell = { version = "0.7.0", registry = "freesynergy", features = ["kit"] }
+fs-kernel-service-shell = { version = "0.14.4", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
-fs-components-mf2 = { version = "0.8.1", registry = "freesynergy", default-features = false }
-fs-components-words = { version = "0.8.1", registry = "freesynergy" }
-# tests/forms_words.rs: the basic types of the contract, the words the host reads in `forms.json` (an older tag than fs-starter's: same words, and it keeps the locked fs-types).
-fs-forms-bind = { git = "https://github.com/FreeSynergy-Net/fs-kernel-forms", tag = "v0.10.0", version = "0.10.0" }
+fs-components-mf2 = { version = "0.16.0", registry = "freesynergy", default-features = false }
+fs-components-words = { version = "0.16.0", registry = "freesynergy" }
+# tests/forms_words.rs: the basic types of the contract, the words the host reads in `forms.json` (the 0.8 family tag).
+fs-forms-bind = { git = "https://github.com/FreeSynergy-Net/fs-kernel-forms", tag = "v0.21.0", version = "0.21.0" }
 # The rules of `Offers` and of the record kinds are run over the module.
 fs-kernel-catalogs = { workspace = true, features = ["link", "conformance"] }
 tempfile = "3"

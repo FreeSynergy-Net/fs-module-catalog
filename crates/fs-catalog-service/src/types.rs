@@ -3,7 +3,7 @@
 //! Pattern: Registry (`TypeRegistry`), written to `catalog/types.bin` by its own `catalog_file`.
 
 use fs_kernel_catalogs::software::{OFFER_KIND, OfferField};
-use fs_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
+use fs_kernel_types::{BasicType, FieldDescription, TypeDescription, TypeRegistry};
 
 use crate::ids::{DECLARED_KIND, SCHEDULE_KIND};
 use crate::schedule::{Limits, STATES as STATES_OF_CHOICE};

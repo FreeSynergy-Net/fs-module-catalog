@@ -14,13 +14,13 @@ mod stored_choice;
 
 use fixtures::*;
 use fs_catalog_service::CatalogKinds;
-use fs_interfaces::module::PageQuery;
-use fs_interfaces::object::{Command, Dispatch};
 use fs_kernel_catalogs::conformance;
 use fs_kernel_catalogs::software::{ByLink, OFFER_FORM, OFFER_KIND, OfferRefusal, Offers};
+use fs_kernel_interfaces::module::PageQuery;
+use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_rights::{KeptRecord, RecordKinds, check_record_kinds};
-use fs_types::contract_name::CommandKey;
-use fs_types::{CheckedName, KindName};
+use fs_kernel_types::contract_name::CommandKey;
+use fs_kernel_types::{CheckedName, KindName};
 
 #[test]
 fn a_neighbour_reads_accepted_offers_whole_and_from_the_right_source() {
@@ -70,7 +70,7 @@ fn a_neighbour_reads_accepted_offers_whole_and_from_the_right_source() {
         assert_eq!(got.mirrors[0].url, said.mirrors[0].url);
         assert_eq!(offered.provenance().accepted().serial, 5);
         // The list shows the newest version, not the change mark of the entry.
-        let mut query = fs_interfaces::module::PageQuery::default();
+        let mut query = fs_kernel_interfaces::module::PageQuery::default();
         "rows@1.0.0".clone_into(&mut query.form);
         let listed = own
             .page(&KindName::parse(OFFER_KIND).unwrap(), query)
@@ -198,7 +198,7 @@ fn after_a_restart_only_the_file_of_the_floor_is_read_back() {
 #[test]
 fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
     // Pattern: Contract test - the offer page sends `package` typed `ref:Package`, the value is the offer's name.
-    use fs_types::BasicType;
+    use fs_kernel_types::BasicType;
     let package = fs_catalog_service::type_registry()
         .get(OFFER_KIND)
         .and_then(|t| t.fields.iter().find(|f| f.name == "package").cloned())
@@ -215,7 +215,7 @@ fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
             .page(&KindName::parse(OFFER_KIND).unwrap(), query)
             .await
             .unwrap();
-        let value = |r: &fs_interfaces::module::RecordView, path: &str| {
+        let value = |r: &fs_kernel_interfaces::module::RecordView, path: &str| {
             r.values
                 .iter()
                 .find(|v| v.path == path)
@@ -243,7 +243,7 @@ fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
 fn a_neighbour_that_names_the_type_takes_the_answer_of_the_offer_page() {
     // Pattern: Contract test - a reader names the type of the kind it reads (`PageQuery::of_type`); the page must say that
     // type (`Page::answered`), else the reader refuses it as `unknown-form` (the installed Installed page stayed empty).
-    use fs_interfaces::module::TargetType;
+    use fs_kernel_interfaces::module::TargetType;
     run(async |dir, fake| {
         let (own, _) = started(dir, fake.clone()).await;
         with_two(own.as_ref(), &fake).await;

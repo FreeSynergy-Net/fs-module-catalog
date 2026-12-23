@@ -10,11 +10,11 @@
 
 #![allow(clippy::similar_names)] // `self` and `shelf`
 
-use fs_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
-use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{Declared, OfferId, OfferRef, PackageName};
+use fs_kernel_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
+use fs_kernel_interfaces::object::Reply;
+use fs_kernel_types::CheckedName as _;
 use fs_module_catalog::SourceRepository;
-use fs_types::CheckedName as _;
 
 use crate::answering::{Answer, Answered};
 use crate::core::Shelf;

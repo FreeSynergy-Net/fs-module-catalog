@@ -5,11 +5,11 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_catalog_service::CatalogKinds;
-use fs_interfaces::module::{Page, PageQuery, Refusal};
-use fs_interfaces::object::Dispatch;
 use fs_kernel_catalogs::software::{Declared, DeclaredKind, Uses};
+use fs_kernel_interfaces::module::{Page, PageQuery, Refusal};
+use fs_kernel_interfaces::object::Dispatch;
 use fs_kernel_rights::RecordKinds as _;
-use fs_types::{BasicType, CheckedName, FieldDescription, KindName, ProviderName};
+use fs_kernel_types::{BasicType, CheckedName, FieldDescription, KindName, ProviderName};
 
 use crate::fixtures::*;
 
@@ -43,7 +43,7 @@ async fn read(link: &dyn Dispatch, scope: &str) -> Result<Page, Refusal> {
 
 /// `(part, name, basic, parent)` of every record, in order.
 fn shown(page: &Page) -> Vec<(String, String, String, String)> {
-    let value = |record: &fs_interfaces::module::RecordView, path: &str| {
+    let value = |record: &fs_kernel_interfaces::module::RecordView, path: &str| {
         let found = record.values.iter().find(|v| v.path == path);
         found.map(|v| v.text.clone()).unwrap_or_default()
     };

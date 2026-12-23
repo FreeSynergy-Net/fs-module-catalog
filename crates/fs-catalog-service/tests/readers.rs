@@ -5,8 +5,10 @@
 #![cfg(unix)]
 
 use fs_catalog_service::build;
+use fs_kernel_types::{
+    BasicValue as _, CheckedName as _, PersonArt, PersonRef, ProviderName, Reference,
+};
 use fs_rpc::{Made, OsUserIsPerson, Start};
-use fs_types::{BasicValue as _, CheckedName as _, PersonArt, PersonRef, ProviderName, Reference};
 
 fn me() -> PersonRef {
     PersonRef {

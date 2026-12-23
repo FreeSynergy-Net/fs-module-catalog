@@ -2,9 +2,9 @@
 //!
 //! Pattern: Decorator (Idempotent Receiver) over the source commands.
 
-use fs_interfaces::module::Applied;
-use fs_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_kernel_catalogs::SourceId;
+use fs_kernel_interfaces::module::Applied;
+use fs_kernel_interfaces::object::{Handler, Keyed, Reply, Stamped};
 use fs_kernel_service_kit::args::parse_step;
 
 use crate::core::Unit;
