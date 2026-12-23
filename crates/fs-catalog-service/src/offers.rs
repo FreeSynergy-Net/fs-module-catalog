@@ -14,9 +14,11 @@
 use std::collections::BTreeMap;
 use std::time::SystemTime;
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::{Node, Reply};
-use fs_kernel_catalogs::software::{Offer, OfferField, OfferId, OfferRef, Offered, OrderKey};
+use fs_kernel_catalogs::software::{
+    OFFER_KIND, Offer, OfferField, OfferId, OfferRef, Offered, OrderKey,
+};
 use fs_kernel_catalogs::{Source, SourceId};
 use fs_kernel_signing::Digest;
 use fs_module_catalog::SourceRepository;
@@ -198,6 +200,8 @@ impl Drawn for OfferTree {
                 return Err(shelf.not_read().await);
             };
             let mut page = offers.cut(query)?;
+            // The echo of the type: a neighbour that names the type takes only an answer that says it (`PageQuery::admit`).
+            page.answered = AnsweredType::read(OFFER_KIND);
             if page.records.is_empty() {
                 page.notice = shelf.empty_notice().await?;
             }

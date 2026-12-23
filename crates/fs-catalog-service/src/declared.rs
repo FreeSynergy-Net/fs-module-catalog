@@ -10,7 +10,7 @@
 
 #![allow(clippy::similar_names)] // `self` and `shelf`
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, Value};
+use fs_interfaces::module::{AnsweredType, Page, PageQuery, RecordView, Refusal, Value};
 use fs_interfaces::object::Reply;
 use fs_kernel_catalogs::software::{Declared, OfferId, OfferRef, PackageName};
 use fs_module_catalog::SourceRepository;
@@ -18,7 +18,7 @@ use fs_types::CheckedName as _;
 
 use crate::answering::{Answer, Answered};
 use crate::core::Shelf;
-use crate::ids::DECLARED_PREFIX;
+use crate::ids::{DECLARED_KIND, DECLARED_PREFIX};
 use crate::pages::{Drawn, cut};
 
 /// The form of this module's declared facts.
@@ -147,7 +147,10 @@ impl Drawn for DeclaredTree {
             let Some(all) = shelf.declarations(only.as_ref()).await? else {
                 return Err(shelf.not_read().await);
             };
-            cut(all, query)
+            let mut page = cut(all, query)?;
+            // The echo of the type (`PageQuery::admit` of a neighbour that names the type).
+            page.answered = AnsweredType::read(DECLARED_KIND);
+            Ok(page)
         })
     }
 }

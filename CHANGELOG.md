@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Fixed: the pages of the offer tree form and of the declared tree form now say the type they answer with (`Page::answered`: `SoftwareOffer` / `SoftwareDeclared`). A neighbour that names the type of the kind it reads (the packages module over its read link) refused every such page as `unknown-form` ("the answer is not of the type that was asked for"), so its Installed page showed no program installed outside the installer. Test: `a_neighbour_that_names_the_type_takes_the_answer_of_the_offer_page` (red before, green after).
 - Tests only: every entry row (`rows`, `tiles`) names its `source`; a person-added source is never a reference source (only `data/default-repositories.toml` makes one: `source.add` always sets `reference` off, a stored record has no such key); a second `source.add` of the shipped id is refused.
 - Additive; no version is raised by this branch. AI help: Written with AI help, Claude Sonnet 5.5.
 

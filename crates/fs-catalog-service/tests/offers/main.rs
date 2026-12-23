@@ -238,3 +238,26 @@ fn the_offer_names_its_package_as_a_typed_reference_for_the_install_command() {
         assert!(others.into_iter().all(|r| value(r, "package").is_none()));
     });
 }
+
+#[test]
+fn a_neighbour_that_names_the_type_takes_the_answer_of_the_offer_page() {
+    // Pattern: Contract test - a reader names the type of the kind it reads (`PageQuery::of_type`); the page must say that
+    // type (`Page::answered`), else the reader refuses it as `unknown-form` (the installed Installed page stayed empty).
+    use fs_interfaces::module::TargetType;
+    run(async |dir, fake| {
+        let (own, _) = started(dir, fake.clone()).await;
+        with_two(own.as_ref(), &fake).await;
+        send(own.as_ref(), "source.refresh", &[("id", REFERENCE)]).await;
+        let mut query = PageQuery::default().of_type(TargetType::parse(OFFER_KIND).unwrap());
+        OFFER_FORM.clone_into(&mut query.form);
+        let page = own
+            .page(&KindName::parse(OFFER_KIND).unwrap(), query.clone())
+            .await
+            .unwrap();
+        assert_ne!(page.records.len(), 0);
+        assert_eq!(query.admit(&page.answered), Ok(()));
+        // Another type is not taken from this answer.
+        let other = PageQuery::default().of_type(TargetType::parse("CatalogEntry").unwrap());
+        assert!(other.admit(&page.answered).is_err());
+    });
+}
