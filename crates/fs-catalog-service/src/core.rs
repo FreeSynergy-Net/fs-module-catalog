@@ -15,7 +15,7 @@ use fs_kernel_interfaces::module::{
     ModuleRead, Page, PageQuery, Refusal, RightsRules, StepRef,
 };
 use fs_kernel_interfaces::object::{ConditionMaker, Handlers, Registry};
-use fs_kernel_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, ModuleCatalog, declaration};
 use fs_kernel_rights::{KindSet, OwnerOnly, PublishedRead};
 use fs_kernel_service_kit::forms::FormTable;
 use fs_kernel_service_kit::refusal::refusal_of;
@@ -41,7 +41,7 @@ const SCHEDULER: &str = "urn:freesynergy:module:catalog";
 /// The declaration file of the module.
 pub(crate) const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 
-/// The kinds a neighbour module may read: what `catalog/commands.json` marks `published`.
+/// The kinds a neighbour module may read: what `catalog/commands.json` declares with `"sees": {"published": true}` (by the name of its object).
 ///
 /// # Panics
 /// Only if the compiled-in declaration is broken, which a test holds.
@@ -51,8 +51,8 @@ pub(crate) fn published() -> KindSet {
     let kinds = file["kinds"].as_array().into_iter().flatten();
     KindSet::of(
         kinds
-            .filter(|k| k["published"] == true)
-            .filter_map(|k| KindName::parse(k["kind"].as_str()?).ok()),
+            .filter(|k| k["sees"]["published"] == true)
+            .filter_map(|k| KindName::parse(k["object"].as_str()?).ok()),
     )
 }
 
@@ -137,8 +137,9 @@ impl CatalogCore {
         owner: PersonRef,
         underway: Underway,
     ) -> Self {
-        let commands = read_commands(COMMANDS, |_| CommandKind::Set)
-            .expect("the embedded commands.json reads");
+        let commands = ModuleCatalog::parse(COMMANDS)
+            .expect("the embedded commands.json reads")
+            .declared_commands(|_| CommandKind::Set);
         Self {
             shelf: Arc::new(Shelf {
                 records,

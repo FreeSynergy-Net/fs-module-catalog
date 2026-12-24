@@ -29,7 +29,7 @@ fn run(test: impl AsyncFnOnce(&dyn Made)) {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let start = Start::new(dir.path().join("data"), OsUserIsPerson).with_owner(me());
+        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).expect("a private folder"), OsUserIsPerson).with_owner(me());
         let door = build(&start).await.unwrap();
         test(&door).await;
     });

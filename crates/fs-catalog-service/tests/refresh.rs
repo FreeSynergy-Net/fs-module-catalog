@@ -17,8 +17,9 @@ use fs_kernel_signing::Digest;
 use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 use fs_module_catalog::{Accepted, Expiry, HeldFloor, SerialMemory};
 use fs_objects::{OpenOptions, TursoStore};
+use fs_kernel_way::Caller;
 use fs_rpc::handled::Handled;
-use fs_rpc::{Caller, Guarded, OsUserIsPerson, Start, own_user_id};
+use fs_rpc::{Guarded, OsUserIsPerson, Start, own_user_id};
 use tokio::sync::Notify;
 
 const URL: &str = "https://example.org/Catalog";
@@ -147,7 +148,7 @@ fn run(test: impl AsyncFnOnce(&dyn Dispatch, &Fake)) {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let start = Start::new(dir.path(), OsUserIsPerson).with_owner(me());
+        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir.path()).expect("a private folder"), OsUserIsPerson).with_owner(me());
         let options = OpenOptions::default().with_owner(me());
         let store = TursoStore::open_with(dir.path().join("c.db"), options)
             .await
@@ -159,7 +160,7 @@ fn run(test: impl AsyncFnOnce(&dyn Dispatch, &Fake)) {
             start.underway(),
         );
         let door = Guarded::new(Handled::new(core).unwrap(), start.ports().unwrap());
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let link = door.linked(door.ports().seat(&caller, None).map(Rc::new));
         let add = command("source.add", &[("id", "other"), ("url", URL)]);
         link.send(add).await.unwrap();

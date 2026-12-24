@@ -76,3 +76,9 @@ catalog.cmd.schedule-set = Automatisch lesen
 catalog.cmd.schedule-off = Nicht automatisch lesen
 catalog.param.frequency = Einheit
 catalog.param.interval = Alle
+catalog.help.source-add = Fuegt eine Katalogquelle hinzu (nur https). Nur eine Person.
+catalog.help.source-enable = Schaltet eine Quelle ein oder aus (enabled=true oder false). Nur eine Person.
+catalog.help.source-remove = Entfernt eine Quelle; die Referenzquelle nie. Nur eine Person.
+catalog.help.source-refresh = Liest den signierten Katalog einer Quelle neu, ohne Angabe jeder eingeschalteten Quelle. Nur eine Person.
+catalog.help.schedule-set = Liest die Quellen von selbst, alle so viele Stunden, Tage oder Monate. Nur eine Person.
+catalog.help.schedule-off = Liest die Quellen nicht von selbst. Nur eine Person.

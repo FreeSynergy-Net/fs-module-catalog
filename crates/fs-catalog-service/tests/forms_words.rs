@@ -119,7 +119,7 @@ fn the_tiles_fill_the_shared_form() {
             // The arts name the basic types as the types crate writes them; a form file writes them small.
             let mut basics = channel.arts.iter().flat_map(|a| a.allowed_basics());
             assert!(
-                basics.any(|b| b.eq_ignore_ascii_case(word)),
+                basics.any(|b| format!("{b:?}").eq_ignore_ascii_case(word)),
                 "{name}: {word}"
             );
         }

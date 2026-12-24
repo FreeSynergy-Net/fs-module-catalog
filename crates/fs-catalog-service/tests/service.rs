@@ -3,13 +3,15 @@
 //! Pattern: Test double (the reading is a Fake; the store is the real one in a folder of the test).
 
 use fs_catalog_service::type_registry;
-use fs_kernel_module::{CommandKind, declaration, read_commands};
+use fs_kernel_module::{CommandKind, ModuleCatalog, declaration};
 
 const COMMANDS: &str = include_str!("../../../catalog/commands.json");
 
 #[test]
 fn every_command_is_for_a_person_only_and_declared_completely() {
-    let commands = read_commands(COMMANDS, |_| CommandKind::Set).expect("reads");
+    let commands = ModuleCatalog::parse(COMMANDS)
+        .expect("reads")
+        .declared_commands(|_| CommandKind::Set);
     let declared = declaration(&commands).expect("complete");
     let mut keys: Vec<&str> = declared.keys().collect();
     keys.sort_unstable();

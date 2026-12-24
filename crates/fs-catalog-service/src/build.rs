@@ -42,7 +42,7 @@ pub async fn build(start: &Start) -> io::Result<Guarded<Handled<CatalogCore>>> {
     let owner = start
         .owner()
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no owner"))?;
-    let data = fs_rpc::prepare_data_dir(start.data())?;
+    let data = start.data().path().to_path_buf();
     let parts = parts(&data, owner, start.underway()).await?;
     let auto = parts.auto_read();
     let door = door(parts, door_ports).await?;

@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/fs-module-catalog", "crates/fs-catalog-service"]
 
 [workspace.package]
-version = "0.12.0"
+version = "0.12.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
@@ -12,8 +12,8 @@ rust-version = "1.95"
 
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
 [workspace.dependencies]
-fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-catalogs = { version = "0.9.0", registry = "freesynergy" }
 fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.8.6", registry = "freesynergy", features = ["measure"] }
+fs-kernel-signing = { version = "0.8.7", registry = "freesynergy", features = ["measure"] }
 # The OpenPGP objects (over fs-lib-signature 0.2.0).
-fs-signing-openpgp = { version = "0.3.0", registry = "freesynergy" }
+fs-signing-openpgp = { version = "0.4.0", registry = "freesynergy" }

@@ -4,6 +4,14 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## Unreleased
 
+## 0.12.1
+
+Working version, only lightly tested, may change. A fix: 0.12.0 did not start on the installed starter.
+
+### English
+
+- Fixed: 0.12.0 was still built on the old rpc family (fs-rpc 0.14) and beat on the old file name `catalog.beat`; the starter 0.15.8 waits for `catalog.sock.beat` from a module above 0.11.2, so the catalog was reported as down (`host-notice-data-unreachable module=catalog cause=heartbeat`) and no offers were read. Now the module is on the 0.9 contract family like the packages module: fs-rpc 0.17.0, fs-kernel-rights 0.16.0, fs-kernel-service-shell 0.16.1, fs-kernel-service-kit 0.16.0, fs-kernel-interfaces and fs-kernel-module 0.9.0, fs-kernel-catalogs 0.9.0, fs-kernel-signing 0.8.7, fs-kernel-types 0.2.6, fs-signing-openpgp 0.4.0, fs-catalog-appstream 0.5.0. The dependency fs-person-service is gone: `installation_source` comes from fs-kernel-service-shell. The commands are read with `ModuleCatalog::parse`; `catalog/commands.json` has `catalog_version` 1.0.0, the help of each command is a text name (`catalog.help.<command>`, en and de in `texts/`, repacked), the published kinds are declared as `software-offer` and `software-declared` with `"sees": {"published": true}`; data folders come from `PrivateDataDir`; tests use `fs_kernel_way::Caller::made_up`. A machine that took 0.12.0 gets the fix with a normal `dnf upgrade`. AI help: Written with AI help, Claude Sonnet 5.5.
+
 ## 0.12.0
 
 Working version, only lightly tested, may change.

@@ -14,9 +14,10 @@ use fs_kernel_interfaces::object::{
 use fs_kernel_types::contract_name::CommandKey;
 use fs_kernel_types::{CheckedName, KindName};
 use fs_objects::{OpenOptions, Query, Store, TursoStore};
+use fs_kernel_way::Caller;
 use fs_rpc::handled::Handled;
 use fs_rpc::{
-    ActorOfConnection, AllBots, Caller, Guarded, OsUserIsPerson, Start, Stop, own_user_id,
+    ActorOfConnection, AllBots, Guarded, OsUserIsPerson, Start, Stop, own_user_id,
 };
 
 use crate::fixtures::*;
@@ -28,7 +29,7 @@ pub(crate) async fn opened(
     fake: Arc<Fake>,
     actor: impl ActorOfConnection + 'static,
 ) -> (Box<dyn Dispatch>, AutoRead, Arc<TursoStore>) {
-    let start = Start::new(dir, actor).with_owner(me());
+    let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), actor).with_owner(me());
     let options = OpenOptions::default().with_owner(me());
     let store = TursoStore::open_with(dir.join("c.db"), options)
         .await
@@ -38,7 +39,7 @@ pub(crate) async fn opened(
     let core = CatalogCore::new(records, fake, me(), start.underway());
     let auto = core.auto_read();
     let door = door(core, start.ports().unwrap()).await.unwrap();
-    let caller = Caller::new(own_user_id().unwrap(), None);
+    let caller = Caller::made_up(own_user_id().unwrap(), None);
     let own = door.linked(door.ports().seat(&caller, None).map(Rc::new));
     (Box::new(own), auto, store)
 }
@@ -136,7 +137,7 @@ impl Permits for ListsSchedule {
 #[test]
 fn a_run_of_the_person_cannot_switch_network_reads_on() {
     run(async |dir, fake| {
-        let start = Start::new(dir, OsUserIsPerson).with_owner(me());
+        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), OsUserIsPerson).with_owner(me());
         let options = OpenOptions::default().with_owner(me());
         let store = TursoStore::open_with(dir.join("c.db"), options)
             .await
@@ -146,7 +147,7 @@ fn a_run_of_the_person_cannot_switch_network_reads_on() {
         let ports = start.ports().unwrap().with_permits(ListsSchedule);
         // The door without `build::door`, which gives runs no permits at all: here they have one.
         let door = Guarded::new(Handled::new(core).unwrap(), ports);
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let person = door.ports().seat(&caller, None).unwrap();
         let profile = ProfileRef::named("test").unwrap();
         let at = fs_kernel_types::Utc::from_millis(0);

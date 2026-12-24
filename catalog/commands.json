@@ -1,4 +1,5 @@
 {
+  "catalog_version": "1.0.0",
   "commands": [
     {
       "access": "write",
@@ -6,10 +7,7 @@
       "call": "FormSource.invoke",
       "capability": "source.add",
       "help": {
-        "text": {
-          "de": "Fuegt eine Katalogquelle hinzu (nur https). Nur eine Person.",
-          "en": "Add a catalog source (https only). A person only."
-        },
+        "text": "catalog.help.source-add",
         "topic": "catalog-source-add"
       },
       "human_only": true,
@@ -38,10 +36,7 @@
       "call": "FormSource.invoke",
       "capability": "source.enable",
       "help": {
-        "text": {
-          "de": "Schaltet eine Quelle ein oder aus (enabled=true oder false). Nur eine Person.",
-          "en": "Switch a source on or off (enabled=true or false). A person only."
-        },
+        "text": "catalog.help.source-enable",
         "topic": "catalog-source-enable"
       },
       "human_only": true,
@@ -76,10 +71,7 @@
       "call": "FormSource.invoke",
       "capability": "source.remove",
       "help": {
-        "text": {
-          "de": "Entfernt eine Quelle; die Referenzquelle nie. Nur eine Person.",
-          "en": "Remove a source; never the reference source. A person only."
-        },
+        "text": "catalog.help.source-remove",
         "topic": "catalog-source-remove"
       },
       "human_only": true,
@@ -107,10 +99,7 @@
       "call": "FormSource.invoke",
       "capability": "source.refresh",
       "help": {
-        "text": {
-          "de": "Liest den signierten Katalog einer Quelle neu, ohne Angabe jeder eingeschalteten Quelle. Nur eine Person.",
-          "en": "Read the signed catalog of a source again, or of every switched-on source when none is named. A person only."
-        },
+        "text": "catalog.help.source-refresh",
         "topic": "catalog-source-refresh"
       },
       "human_only": true,
@@ -132,10 +121,7 @@
       "call": "FormSource.invoke",
       "capability": "schedule.set",
       "help": {
-        "text": {
-          "de": "Liest die Quellen von selbst, alle so viele Stunden, Tage oder Monate. Nur eine Person.",
-          "en": "Read the sources by itself, every so many hours, days or months. A person only."
-        },
+        "text": "catalog.help.schedule-set",
         "topic": "catalog-schedule-set"
       },
       "human_only": true,
@@ -179,10 +165,7 @@
       "call": "FormSource.invoke",
       "capability": "schedule.off",
       "help": {
-        "text": {
-          "de": "Liest die Quellen nicht von selbst. Nur eine Person.",
-          "en": "Do not read the sources by itself. A person only."
-        },
+        "text": "catalog.help.schedule-off",
         "topic": "catalog-schedule-off"
       },
       "human_only": true,
@@ -195,17 +178,21 @@
   "form_source_level": 2,
   "kinds": [
     {
-      "kind": "SoftwareOffer",
+      "kind": "software-offer",
       "object": "SoftwareOffer",
-      "published": true
+      "sees": {
+        "published": true
+      }
     },
     {
-      "kind": "SoftwareDeclared",
+      "kind": "software-declared",
       "object": "SoftwareDeclared",
-      "published": true
+      "sees": {
+        "published": true
+      }
     }
   ],
   "module": "catalog",
   "scope": "own-contract",
-  "version": "0.12.0"
+  "version": "0.12.1"
 }

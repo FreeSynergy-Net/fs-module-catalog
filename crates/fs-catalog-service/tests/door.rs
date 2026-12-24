@@ -11,7 +11,8 @@ use fs_kernel_interfaces::module::{PageQuery, StepRef, Value};
 use fs_kernel_interfaces::object::Keyed;
 use fs_kernel_interfaces::object::{Command, ConditionSpec, Dispatch};
 use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
-use fs_rpc::{ActorOfConnection, AllBots, Caller, OsUserIsPerson, Start, own_user_id};
+use fs_kernel_way::Caller;
+use fs_rpc::{ActorOfConnection, AllBots, OsUserIsPerson, Start, own_user_id};
 
 fn me() -> PersonRef {
     PersonRef {
@@ -51,9 +52,9 @@ fn run(actor: impl ActorOfConnection + 'static, test: impl AsyncFnOnce(Box<dyn D
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let start = Start::new(dir.path().join("data"), actor).with_owner(me());
+        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).expect("a private folder"), actor).with_owner(me());
         let door = build(&start).await.unwrap();
-        let caller = Caller::new(own_user_id().unwrap(), None);
+        let caller = Caller::made_up(own_user_id().unwrap(), None);
         let seat = door.ports().seat(&caller, None).map(Rc::new);
         test(Box::new(door.linked(seat))).await;
     });
