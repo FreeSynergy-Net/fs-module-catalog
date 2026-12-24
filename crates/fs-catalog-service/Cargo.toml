@@ -50,8 +50,8 @@ fs-kernel-way = { version = "0.15.1", registry = "freesynergy", features = ["fak
 fs-kernel-service-shell = { version = "0.16.1", registry = "freesynergy", features = ["kit"] }
 # tests/packed_texts.rs: the packer of `fs-blueprint package module` and the loader a linked program reads the words with.
 fs-texts-pack = { git = "https://github.com/FreeSynergy-Net/fs-tool-release", rev = "d4eb70c626d126e06057d2fd66dd697a3b1e840e" }
-fs-components-mf2 = { version = "0.16.0", registry = "freesynergy", default-features = false }
-fs-components-words = { version = "0.16.0", registry = "freesynergy" }
+fs-kernel-mf2 = { version = "0.17.1", registry = "freesynergy", default-features = false }
+fs-kernel-words = { version = "0.17.1", registry = "freesynergy" }
 # tests/forms_words.rs: the basic types of the contract, the words the host reads in `forms.json` (the 0.8 family tag).
 fs-forms-bind = { git = "https://github.com/FreeSynergy-Net/fs-kernel-forms", tag = "v0.21.0", version = "0.21.0" }
 # The rules of `Offers` and of the record kinds are run over the module.

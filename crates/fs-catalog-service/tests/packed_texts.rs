@@ -9,8 +9,8 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use fs_catalog_service::{CatalogMaker, type_registry};
-use fs_components_mf2::{Mf2Texts, NoDates, PackedBytes};
-use fs_components_words::{Args, Locale, TextId, Words};
+use fs_kernel_mf2::{Mf2Texts, NoDates, PackedBytes};
+use fs_kernel_words::{Args, Locale, TextId, Words};
 use fs_rpc::Maker as _;
 
 fn here(path: &str) -> PathBuf {
