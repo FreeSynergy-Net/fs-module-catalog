@@ -24,9 +24,9 @@ use fs_kernel_registry::Keyed;
 use fs_kernel_rights::KindSet;
 use fs_kernel_signing::Digest;
 use fs_kernel_types::{BasicValue as _, CheckedName, KindName, PersonArt, PersonRef, Reference};
+use fs_kernel_way::Caller;
 use fs_module_catalog::{Accepted, Expiry, HeldFloor};
 use fs_objects::{OpenOptions, TursoStore};
-use fs_kernel_way::Caller;
 use fs_rpc::{Made, OsUserIsPerson, ProviderName, Reader, Start, own_user_id};
 
 pub(crate) const REFERENCE: &str = "freesynergy";
@@ -158,7 +158,11 @@ pub(crate) fn me() -> PersonRef {
 
 /// One start of the module over `dir`: the owner's link and the neighbour's.
 pub(crate) async fn started(dir: &Path, fake: Arc<Fake>) -> (Box<dyn Dispatch>, Reader) {
-    let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), OsUserIsPerson).with_owner(me());
+    let start = Start::new(
+        fs_rpc::PrivateDataDir::prepare(dir).expect("a private folder"),
+        OsUserIsPerson,
+    )
+    .with_owner(me());
     let options = OpenOptions::default().with_owner(me());
     let store = TursoStore::open_with(dir.join("c.db"), options)
         .await

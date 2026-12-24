@@ -52,7 +52,11 @@ fn run(actor: impl ActorOfConnection + 'static, test: impl AsyncFnOnce(Box<dyn D
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).expect("a private folder"), actor).with_owner(me());
+        let start = Start::new(
+            fs_rpc::PrivateDataDir::prepare(&dir.path().join("data")).expect("a private folder"),
+            actor,
+        )
+        .with_owner(me());
         let door = build(&start).await.unwrap();
         let caller = Caller::made_up(own_user_id().unwrap(), None);
         let seat = door.ports().seat(&caller, None).map(Rc::new);

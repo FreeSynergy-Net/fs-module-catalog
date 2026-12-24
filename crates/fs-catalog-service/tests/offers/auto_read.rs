@@ -13,12 +13,10 @@ use fs_kernel_interfaces::object::{
 };
 use fs_kernel_types::contract_name::CommandKey;
 use fs_kernel_types::{CheckedName, KindName};
-use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_kernel_way::Caller;
+use fs_objects::{OpenOptions, Query, Store, TursoStore};
 use fs_rpc::handled::Handled;
-use fs_rpc::{
-    ActorOfConnection, AllBots, Guarded, OsUserIsPerson, Start, Stop, own_user_id,
-};
+use fs_rpc::{ActorOfConnection, AllBots, Guarded, OsUserIsPerson, Start, Stop, own_user_id};
 
 use crate::fixtures::*;
 
@@ -29,7 +27,11 @@ pub(crate) async fn opened(
     fake: Arc<Fake>,
     actor: impl ActorOfConnection + 'static,
 ) -> (Box<dyn Dispatch>, AutoRead, Arc<TursoStore>) {
-    let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), actor).with_owner(me());
+    let start = Start::new(
+        fs_rpc::PrivateDataDir::prepare(dir).expect("a private folder"),
+        actor,
+    )
+    .with_owner(me());
     let options = OpenOptions::default().with_owner(me());
     let store = TursoStore::open_with(dir.join("c.db"), options)
         .await
@@ -137,7 +139,11 @@ impl Permits for ListsSchedule {
 #[test]
 fn a_run_of_the_person_cannot_switch_network_reads_on() {
     run(async |dir, fake| {
-        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), OsUserIsPerson).with_owner(me());
+        let start = Start::new(
+            fs_rpc::PrivateDataDir::prepare(dir).expect("a private folder"),
+            OsUserIsPerson,
+        )
+        .with_owner(me());
         let options = OpenOptions::default().with_owner(me());
         let store = TursoStore::open_with(dir.join("c.db"), options)
             .await

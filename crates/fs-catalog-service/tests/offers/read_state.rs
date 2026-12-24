@@ -13,8 +13,8 @@ use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_registry::Keyed as _;
 use fs_kernel_types::contract_name::CommandKey;
 use fs_kernel_types::{BasicValue as _, CheckedName, KindName};
-use fs_objects::{By, Envelope, OpenOptions, Query, Store, StoredObject, TursoStore, Write};
 use fs_kernel_way::Caller;
+use fs_objects::{By, Envelope, OpenOptions, Query, Store, StoredObject, TursoStore, Write};
 use fs_rpc::{OsUserIsPerson, Start, own_user_id};
 
 use crate::fixtures::*;
@@ -190,7 +190,11 @@ fn a_floor_without_a_note_is_not_loaded_never_never_read() {
 fn a_note_that_cannot_be_written_changes_nothing_of_the_read() {
     run(async |dir, fake| {
         let store = Arc::new(store_of(dir).await);
-        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir).expect("a private folder"), OsUserIsPerson).with_owner(me());
+        let start = Start::new(
+            fs_rpc::PrivateDataDir::prepare(dir).expect("a private folder"),
+            OsUserIsPerson,
+        )
+        .with_owner(me());
         let records = Records::new(store.clone());
         let core = CatalogCore::new(records, fake.clone(), me(), start.underway());
         let door = door(core, start.ports().unwrap()).await.unwrap();

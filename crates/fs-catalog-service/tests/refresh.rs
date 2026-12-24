@@ -15,9 +15,9 @@ use fs_kernel_interfaces::object::{Command, Dispatch};
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::Digest;
 use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+use fs_kernel_way::Caller;
 use fs_module_catalog::{Accepted, Expiry, HeldFloor, SerialMemory};
 use fs_objects::{OpenOptions, TursoStore};
-use fs_kernel_way::Caller;
 use fs_rpc::handled::Handled;
 use fs_rpc::{Guarded, OsUserIsPerson, Start, own_user_id};
 use tokio::sync::Notify;
@@ -148,7 +148,11 @@ fn run(test: impl AsyncFnOnce(&dyn Dispatch, &Fake)) {
         .build()
         .unwrap();
     tokio::task::LocalSet::new().block_on(&rt, async {
-        let start = Start::new(fs_rpc::PrivateDataDir::prepare(&dir.path()).expect("a private folder"), OsUserIsPerson).with_owner(me());
+        let start = Start::new(
+            fs_rpc::PrivateDataDir::prepare(dir.path()).expect("a private folder"),
+            OsUserIsPerson,
+        )
+        .with_owner(me());
         let options = OpenOptions::default().with_owner(me());
         let store = TursoStore::open_with(dir.path().join("c.db"), options)
             .await
