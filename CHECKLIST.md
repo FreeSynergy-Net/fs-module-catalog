@@ -25,10 +25,6 @@
 - [ ] 21.12. Automatic catalog read by person's choice · A person may choose to read automatically every interval; until decided nothing is read and the list says so; only a person sets the choice; the module's own timer reads, not the door
 - [ ] 21.12. Backslash in path handling · The set_path function treats a backslash as a separator, so "/a\b" equals "/a/b" on Linux; add a test or refuse backslashes
 - [ ] 21.12. Base programs and modules listed as their own offers · the seven double releases become separate offers with requires entries; the text bundle package gets the program's name
-- [ ] 21.12. Catalog 0.7.0 pin-only head · Pin-only head for the catalog 0.7.0 is pushed and not tagged; the remaining git pins are the signing and app-stream libraries until the registry serves them (started)
-- [ ] 21.12. Catalog 0.7.0 release sequence · Tags in order: signing-openpgp 0.2.0, catalog-appstream 0.2.0, then the catalog repin with an honest changelog line; state: started, tags not yet recorded (started)
-- [ ] 21.12. Catalog branch not yet landed · Code is reviewed YES and CI is green, but it does not land on main until the dev patch is replaced by a pin
-- [ ] 21.12. Catalog has no checklist · The catalog repo has no CHECKLIST.md, so its cards (N1, N2, vault) are not written down
 - [ ] 21.12. Catalog module for sources and the signed catalog flow · repo for sources, serials and the one "read signed catalog" flow (work package PK-4)
 - [ ] 21.12. Catalog offer reference field check · The installer's fill uses the reference field on the catalog entry, which the host resolves without change here
 - [ ] 21.12. Catalog service should log its refusals on stderr · kind, form and detail of each refusal are not printed, so a not-ready catalog has no visible cause
@@ -43,7 +39,6 @@
 - [ ] 21.12. Forge list fixes the repository identity · a new forge needs a security change; idea to keep the list as data
 - [ ] 21.12. Generic FirstStep to send a module command · The first-start list gets one generic step that sends a declared module command with data-given values; the door still decides; a step naming an undisplayed command is never sent
 - [ ] 21.12. Git credential helpers can run on a 401 answer · helpers from the machine's git configuration can still run when a server answers 401 (decision needed)
-- [ ] 21.12. Git pin for the texts pack dev dependency · The texts pack dev dependency is a git pin that is not served by the registry; either served or the packed-texts test dropped before a strict no-git tag
 - [ ] 21.12. Git transport and HTTP library follow redirects to http · redirects on the same host are followed, including https to http; not configurable without changing foreign code (upstream issue or pull request, not our fork)
 - [ ] 21.12. Human-only mark for module commands not built · the contract has no way to mark a command human-only; the module commands and the digest hand-over are missing
 - [ ] 21.12. Installed bytes must equal the verified bytes; name and version are not part of the proof · the installer must install exactly the verified bytes; the proof does not bind name, version or source
@@ -69,7 +64,6 @@
 - [ ] 21.12. Software offer kind served by the catalog · Published kind with offer form; tree answered only from accepted entries; catalog re-reads its local clone at start
 - [ ] 21.12. source.refresh with a short name fails · filling the "Short name" field gives form-source-bad-arguments; the fix belongs in catalog or forms
 - [ ] 21.12. Three empty-state cases with separate texts · The module tells apart never read (read now button), read failed (why and try again), and read but really empty (no main button); the form never guesses from zero rows
-- [ ] 21.12. Translated::pick deprecation · A deprecated call at catalog description.rs:18 and in appstream tests offer.rs:130 turns CI red when warnings are denied
 - [ ] 21.12. Trust keys demanded the same for every source · the reader demands the same key set for every source; per-source demand belongs to the TUF step (decision needed)
 - [ ] 21.12. Trust objects and the signature verifier · objects openpgp-catalog and tuf behind the source trust contract; openpgp-detached as a thin wrapper of the signature library; without a TUF root the tuf object answers "no root"; security review required (work package PK-5)
 - [ ] 21.12. TUF object not built · TUF needs several named proof files (timestamp, snapshot, targets, root chain); the contract's proof is one blob; TUF never vouches, so a configured root fails closed; contract delta needed
@@ -79,3 +73,5 @@
 - [ ] a default repository pins the NAME of the trust object that must vouch (`key = "openpgp-catalog"`), not the fingerprint of the signing key: `Vouched` does not carry the signer, `TrustedKeys` has no accessor for fingerprints; ask fs-signing-openpgp / fs-kernel-catalogs for the signer fingerprint, then pin that (22.12.2026)
 - [ ] fs-kernel-forms (C6): a dialog whose parameters are all optional (`source.refresh`, param `id` required:false) is still asked as a form; `context` hides a field only when the page scope chose a value. Skip the dialog (or ask only the confirm) when no parameter is required and none is bound (22.12.2026)
 - [x] test the pinned-key refusal in `reading.rs` (pinned, other trust object, not vouched; `pin_tests`) (22.12.2026)
+- [ ] 24.12. Release 0.12.0 prerequisites (C3): the dev-dependencies `fs-texts-pack` (git rev d4eb70c6) and `fs-forms-bind` (git tag v0.21.0) are git sources, so `cargo package` refuses; needs the git-dev-dependency exception of the gate, or the registry serving both, plus a `cargo package` dry-run before the tag. The lock comes from the registry (no path or git source of fs crates).
+- [ ] 24.12. Removed in this pass as done or duplicate: the 0.7.0 pin-only head and release-sequence cards, the "branch not yet landed" card, the "catalog has no checklist" card, the `Translated::pick` deprecation card (no `.pick(` call left in the tree), and the second git-pin card for the texts pack (kept: the first one, line 7).
