@@ -92,3 +92,23 @@ fn different_repositories_stay_apart() {
     assert_ne!(id("https://example.org/a"), id("https://www.example.org/a"));
     assert_ne!(identity_of("file:///a"), identity_of("https://localhost/a"));
 }
+
+#[test]
+fn a_backslash_in_the_path_is_a_slash_in_every_spelling_and_never_stays() {
+    // `Url` reads a backslash as a separator in an `https` path (WHATWG), so what a client would fetch and what the floor remembers
+    // are the same text; the address that is kept has no backslash left and cannot name a second repository.
+    let policy = AddressPolicy::default();
+    let plain = policy.admit("https://example.org/a/b").unwrap();
+    for spelled in [
+        "https://example.org/a\\b",
+        "https://example.org/a%5Cb",
+        "https://example.org/a%5cb",
+    ] {
+        let admitted = policy.admit(spelled).unwrap();
+        assert_eq!(admitted.identity(), plain.identity(), "{spelled}");
+        assert!(!admitted.location().contains('\\'), "{spelled}");
+        assert!(!admitted.identity().contains('\\'), "{spelled}");
+    }
+    // The memory of an older version may hold the backslash in a file path; its identity has none either.
+    assert!(!identity_of("file:///a\\b").contains('\\'));
+}
